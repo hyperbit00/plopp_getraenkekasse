@@ -782,6 +782,7 @@ static void netTask(void*) {
 #endif
 
   uint32_t lastSync = 0, lastAttempt = 0 - RETRY_MS;
+  uint32_t failN = 0;   // Fehlversuche in Folge: Wiederholabstand wächst, damit der Server (Schutzsperre!) nicht bedrängt wird
   for (;;) {
     g_wifi = (WiFi.status() == WL_CONNECTED);
     if (g_otaBusy) { vTaskDelay(pdMS_TO_TICKS(100)); continue; }   // Firmware-Update läuft
@@ -805,7 +806,7 @@ static void netTask(void*) {
     if (g_jobState == 1) {
       runJob();
       lastSync = 0;                                      // danach sofort neu abgleichen
-    } else if (g_online || now - lastAttempt >= RETRY_MS) {
+    } else if (g_online || now - lastAttempt >= (g_authErr ? 60000UL : failN < 6 ? (uint32_t)RETRY_MS : 30000UL)) {
       bool pending;
       { Lock l; pending = !g_queue.empty(); }
       if (pending) {
@@ -815,6 +816,7 @@ static void netTask(void*) {
         lastSync = now;
         lastAttempt = now;
         doSync();
+        failN = g_online ? 0 : failN + 1;
       }
     }
     vTaskDelay(pdMS_TO_TICKS(15));

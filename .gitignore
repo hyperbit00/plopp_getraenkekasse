@@ -15,6 +15,11 @@ backups/
 getraenkekasse/assets/plopp-eigen.mp3
 terminal/firmware/src/plopp_sample_eigen.h
 
+# Fremde Töne nie einchecken
+*Flens*
+terminal/**/*.mp3
+terminal/**/*.wav
+
 # Build-Ausgaben
 .pio/
 *.bin

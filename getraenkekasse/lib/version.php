@@ -5,7 +5,7 @@
 //   MAJOR = tiefgreifende Änderung/Umbau, MINOR = neue Funktion, PATCH = Fehlerbehebung/kleine Verbesserung.
 declare(strict_types=1);
 
-const APP_VERSION = '1.27.0';
+const APP_VERSION = '1.27.1';
 const APP_DATE = '2026-12-16';
 
 /**
@@ -14,6 +14,9 @@ const APP_DATE = '2026-12-16';
  */
 function app_changelog(): array {
     return [
+        ['version' => '1.27.1', 'date' => '2026-12-16', 'items' => [
+            ['besser', 'admin', 'Test des Update-Systems: Diese Version wurde per Klick unter Server-Admin → Updates installiert.'],
+        ]],
         ['version' => '1.27.0', 'date' => '2026-12-16', 'items' => [
             ['neu', 'admin', 'Updates mit einem Klick: Server-Admin → Updates prüft das neueste GitHub-Release und installiert es (vorher automatische Datensicherung, Prüfsumme, config.php und Daten bleiben unberührt).'],
             ['neu', 'admin', 'Plopp-Terminal: neue Firmware lässt sich je Gerät freigeben und wird vom Terminal selbst installiert, ohne USB-Kabel. Braucht Firmware 2.0.0-pre2.'],

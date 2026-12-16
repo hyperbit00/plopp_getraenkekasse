@@ -3,7 +3,7 @@
 Bierliste/Getränkekasse als Web-App (PHP + SQLite, installierbar als PWA) und dazu das **Plopp-Terminal**:
 ein ESP32-Touch-Terminal mit NFC-/RFID-Leser, an dem Striche per Chip gebucht werden.
 
-> Status: in Vorbereitung (privates Repo). Inhalte noch nicht für die Öffentlichkeit geprüft.
+> Status: in Vorbereitung (privates Repo). Vor dem Veröffentlichen wird alles noch einmal geprüft.
 
 ## Aufbau
 
@@ -43,3 +43,9 @@ Bitte nur Töne verwenden, deren Rechte du besitzt. Hinweis: Töne wie der „Fl
 ## Sicherheit
 
 `config.h`, `config.php`, Datenbanken und Schlüssel stehen in der `.gitignore` und dürfen nie eingecheckt werden.
+
+## Lizenz
+
+Eigener Code, Gehäuse und Dokumentation stehen unter der **[PolyForm Noncommercial License 1.0.0](LICENSE)**: Nutzen, Ändern und Weitergeben sind für **nicht kommerzielle** Zwecke erlaubt (u. a. privat, Vereine, Feuerwehren, Schulen, gemeinnützige Organisationen). Kommerzielle Nutzung ist nicht erlaubt. Das ist keine „Open-Source“-Lizenz im Sinne der OSI, sondern eine Lizenz mit offenem Quelltext.
+
+Die Bibliotheken in `terminal/firmware/lib/` (Adafruit_PN532, MFRC522v2) behalten ihre eigenen Lizenzen (jeweils im Ordner). Weitere Bibliotheken lädt PlatformIO beim Bauen und sie gelten mit ihren Lizenzen.

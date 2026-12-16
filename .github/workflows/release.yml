@@ -1,0 +1,49 @@
+name: Release
+
+# Auslösen: Tag setzen, z. B.  git tag v1.0.0 && git push --tags
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install platformio esptool
+
+      - name: Firmware bauen (ohne Zugangsdaten, leere Vorlage)
+        run: |
+          cp terminal/firmware/src/config.example.h terminal/firmware/src/config.h
+          pio run -d terminal/firmware
+
+      - name: Dateien zusammenstellen
+        run: |
+          mkdir -p dist
+          B=terminal/firmware/.pio/build/plopp
+          BOOT_APP0=$(find ~/.platformio/packages -name boot_app0.bin | head -1)
+          # Update-Datei (Webinterface des Terminals / OTA)
+          cp $B/firmware.bin dist/plopp-terminal-update.bin
+          # Komplettes Image zum Erstflashen (Web-Flasher): Bootloader + Partitionen + App
+          esptool.py --chip esp32 merge_bin -o dist/plopp-terminal-komplett.bin \
+            --flash_mode dio --flash_size 4MB \
+            0x1000 $B/bootloader.bin 0x8000 $B/partitions.bin 0xe000 "$BOOT_APP0" 0x10000 $B/firmware.bin
+          # PHP-Paket der Getränkekasse (ohne config.php und Datenbank)
+          (cd getraenkekasse && zip -qr ../dist/getraenkekasse.zip . -x 'config.php' 'data/*.sqlite*' 'data/backups/*')
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+          ls -la dist
+
+      - name: Release veröffentlichen
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          draft: true

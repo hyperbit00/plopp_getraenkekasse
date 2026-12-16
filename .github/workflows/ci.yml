@@ -1,0 +1,49 @@
+name: Prüfen
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  php:
+    name: PHP-Syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+      - name: php -l
+        run: |
+          find getraenkekasse -name '*.php' -print0 | xargs -0 -n1 php -l | grep -v '^No syntax errors' || true
+          ! find getraenkekasse -name '*.php' -print0 | xargs -0 -n1 php -l 2>&1 | grep -q '^Parse error'
+
+  firmware:
+    name: Firmware kompilieren
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('terminal/firmware/platformio.ini') }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install platformio
+      - name: config.h aus Vorlage
+        run: cp terminal/firmware/src/config.example.h terminal/firmware/src/config.h
+      - name: Bauen
+        run: pio run -d terminal/firmware
+
+  secrets:
+    name: Geheimnis-Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -599,7 +599,29 @@ static bool pairCall(String base, const String& code, String& name, String& key,
   int code2 = g_http.POST(body);
   if (code2 > 0) resp = g_http.getString();
   g_http.end();
-  if (code2 <= 0) { err = "Getränkekasse nicht erreichbar (" + HTTPClient::errorToString(code2) + ", Fehler " + String(code2) + ", freier Speicher " + String(ESP.getFreeHeap() / 1024) + " KB). WLAN und Adresse prüfen."; return false; }
+  if (code2 <= 0) {
+    // Diagnose: wo bricht die Verbindung ab? DNS -> TCP -> TLS
+    String host = api.substring(api.indexOf("//") + 2); host = host.substring(0, host.indexOf('/'));
+    bool tls = api.startsWith("https"); int port = tls ? 443 : 80;
+    int c = host.indexOf(':'); if (c > 0) { port = host.substring(c + 1).toInt(); host = host.substring(0, c); }
+    IPAddress ip; String diag = "DNS ";
+    if (WiFi.hostByName(host.c_str(), ip)) {
+      diag += ip.toString();
+      WiFiClient t; t.setTimeout(4);
+      diag += t.connect(ip, port, 4000) ? ", TCP ok" : ", TCP FEHLER";
+      t.stop();
+      if (tls) {
+        g_sc.stop(); char eb[100] = ""; int le = 0;
+        bool ok = g_sc.connect(host.c_str(), port, 6000);
+        if (!ok) le = g_sc.lastError(eb, sizeof eb);
+        diag += ok ? ", TLS ok" : String(", TLS FEHLER ") + String(le) + " " + eb;
+        g_sc.stop();
+      }
+    } else diag += "FEHLER (Adresse nicht aufgelöst)";
+    err = "Getränkekasse nicht erreichbar (Fehler " + String(code2) + ", Speicher " + String(ESP.getFreeHeap() / 1024) + " KB, größter Block " + String(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) / 1024) + " KB). " + diag;
+    return false;
+  }
+  if (false) { err = "Getränkekasse nicht erreichbar (" + HTTPClient::errorToString(code2) + ", Fehler " + String(code2) + ", freier Speicher " + String(ESP.getFreeHeap() / 1024) + " KB). WLAN und Adresse prüfen."; return false; }
   JsonDocument r;
   if (deserializeJson(r, resp)) { err = "Unerwartete Antwort, HTTP " + String(code2) + " (stimmt die Adresse?)"; return false; }
   if (r["ok"].as<bool>() != true) { err = String(r["message"] | "Kopplung abgelehnt"); return false; }

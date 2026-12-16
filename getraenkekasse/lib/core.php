@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 function cfg(string $key = null) {
     static $c = null;
-    if ($c === null) { $c = require __DIR__ . '/../config.php'; }
+    if ($c === null) { $c = require is_file(__DIR__ . '/../config.php') ? __DIR__ . '/../config.php' : __DIR__ . '/../config.example.php'; // ohne eigene config.php: Standardwerte }
     return $key === null ? $c : ($c[$key] ?? null);
 }
 

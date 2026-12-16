@@ -766,12 +766,13 @@ static void startSetupAp() {
 
 static void netTask(void*) {
   bool haveSsid = g_cfg.ssid.length() > 0;
-  WiFi.mode(haveSsid ? WIFI_STA : WIFI_AP_STA);
+  bool unpaired = !g_cfg.key.length();   // noch nicht gekoppelt: Setup-WLAN zusätzlich anbieten, damit man sich mit dem Display-Passwort anmelden kann
+  WiFi.mode((haveSsid && !unpaired) ? WIFI_STA : WIFI_AP_STA);
   WiFi.setSleep(false);
   WiFi.setAutoReconnect(true);
   WiFi.setHostname(("plopp-" + g_cfg.name).c_str());
+  if (!haveSsid || unpaired) startSetupAp();
   if (haveSsid) WiFi.begin(g_cfg.ssid.c_str(), g_cfg.pass.c_str());
-  else startSetupAp();
   uint32_t bootMs = millis();
   bool mdnsOn = false;
   configTzTime("CET-1CEST,M3.5.0,M10.5.0/3", "pool.ntp.org", "time.google.com");
@@ -2446,7 +2447,7 @@ void setup() {
   xTaskCreatePinnedToCore(netTask, "net", 16384, nullptr, 1, nullptr, 0);
   xTaskCreatePinnedToCore(webTask, "web", 16384, nullptr, 1, nullptr, 0);
   gotoHome();
-  if (!g_cfg.ssid.length()) { startSetupAp(); gotoInfo(); }   // noch nicht eingerichtet: Setup-Daten anzeigen
+  if (!g_cfg.ssid.length() || !g_cfg.key.length()) { startSetupAp(); gotoInfo(); }   // noch nicht eingerichtet: Setup-Daten anzeigen
 }
 
 static int g_otaShown = -2;

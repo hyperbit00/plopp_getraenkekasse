@@ -31,6 +31,7 @@ function terminal_add(string $name, int $by): string {
     // (das eines früher gelöschten Terminals gleichen Namens wird wiederverwendet, damit die Historie erhalten bleibt)
     $ex = $pdo->prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE'); $ex->execute(['terminal-' . strtolower($name)]);
     $uid = (int)$ex->fetchColumn();
+    if ($uid) $pdo->prepare('UPDATE users SET deleted_at=NULL WHERE id=?')->execute([$uid]);   // Konto eines früher gelöschten Terminals wieder nutzen
     if (!$uid) {
         $pdo->prepare('INSERT INTO users(username,display_name,pw_hash,role,is_member,active,created_at) VALUES(?,?,?,?,0,0,?)')
             ->execute(['terminal-' . strtolower($name), 'Plopp-Terminal ' . $name, pw_hash(bin2hex(random_bytes(24))), 'user', now()]);
@@ -110,13 +111,15 @@ function terminal_test_sound(int $id, array $in, int $by): void {
 /** Terminal aus der Verwaltung entfernen. Das Dienstkonto bleibt (inaktiv), damit bereits gebuchte Striche ihre Herkunft behalten. */
 function terminal_delete(int $id, int $by): void {
     $pdo = db();
-    $st = $pdo->prepare('SELECT name, last_seen, active FROM terminal_devices WHERE id = ?'); $st->execute([$id]);
+    $st = $pdo->prepare('SELECT name, last_seen, active, user_id FROM terminal_devices WHERE id = ?'); $st->execute([$id]);
     $d = $st->fetch();
     if (!$d) fail('Gerät nicht gefunden', 404);
     if ((int)$d['active'] && terminal_online($d['last_seen'])) fail('Dieses Terminal ist online. Bitte zuerst sperren, dann löschen.');
     $pdo->prepare('DELETE FROM terminal_pair WHERE device_id = ?')->execute([$id]);
     $pdo->prepare('DELETE FROM terminal_auth WHERE device_id = ?')->execute([$id]);
     $pdo->prepare('DELETE FROM terminal_devices WHERE id = ?')->execute([$id]);
+    // Dienstkonto aus der Benutzerliste nehmen; die Zeile bleibt, damit die Historie weiter "Plopp-Terminal <Name>" zeigt
+    $pdo->prepare('UPDATE users SET deleted_at=?, active=0 WHERE id=? AND is_member=0 AND deleted_at IS NULL')->execute([now(), (int)$d['user_id']]);
     audit($by, 'terminal_delete', $id, $d['name']);
 }
 

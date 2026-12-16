@@ -2,6 +2,10 @@
 
 Sichtbare Änderungen der Web-App (Getränkekasse), neueste zuerst. Die Firmware des Terminals hat eine eigene Versionsnummer (siehe `terminal/firmware`).
 
+## 1.28.1 (2026-12-16)
+
+- **besser** (admin): Die technischen Konten der Plopp-Terminals stehen nicht mehr in der Benutzerverwaltung. Wird ein Terminal gelöscht, verschwindet auch sein Konto (die Historie behält den Namen).
+
 ## 1.28.0 (2026-12-16)
 
 - **neu** (admin): Testbenutzer (Debug): Benutzer ohne Login, der am Terminal (auch per Chip) und in der App buchen kann, ohne dass etwas gespeichert wird: kein Strich, kein Bestand, kein Freibier. Terminal- und App-Buchung sind einzeln abschaltbar, komplett abschalten über „Benutzer deaktiviert“.

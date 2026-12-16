@@ -548,7 +548,7 @@ case 'export': // CSV-Download (GET)
 // ===== Benutzerverwaltung =====
 case 'users_list':
     need_um(); // Benutzerverwalter, Kassenwart, Admin
-    $rows = $pdo->query("SELECT id,username,display_name,role,is_member,no_charge,test_user,test_terminal,test_web,must_change_pw,can_change_pw,active,created_at,last_login,login_method,(SELECT COUNT(*) FROM passkeys p WHERE p.user_id=users.id) passkeys,(SELECT COUNT(*) FROM user_requests r WHERE r.target_id=users.id AND r.status='pending') pending_delete FROM users WHERE deleted_at IS NULL ORDER BY active DESC, display_name COLLATE NOCASE")->fetchAll();
+    $rows = $pdo->query("SELECT id,username,display_name,role,is_member,no_charge,test_user,test_terminal,test_web,must_change_pw,can_change_pw,active,created_at,last_login,login_method,(SELECT COUNT(*) FROM passkeys p WHERE p.user_id=users.id) passkeys,(SELECT COUNT(*) FROM user_requests r WHERE r.target_id=users.id AND r.status='pending') pending_delete FROM users WHERE deleted_at IS NULL AND id NOT IN (SELECT user_id FROM terminal_devices) ORDER BY active DESC, display_name COLLATE NOCASE")->fetchAll();
     if ($KW) { $bal = []; foreach (all_balances() as $b) $bal[$b['id']] = $b['open_cents']; foreach ($rows as &$r) $r['open_cents'] = (int)($bal[$r['id']] ?? 0); unset($r); } // Kassenwart/Admin: für „Benutzer löschen“
     out(['ok' => true, 'users' => $rows]);
 

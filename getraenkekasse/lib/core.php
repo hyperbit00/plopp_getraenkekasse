@@ -34,7 +34,7 @@ function db(): PDO {
     return $pdo;
 }
 
-const SCHEMA_VERSION = 12; // bei jeder Schema-Änderung (neue Tabelle/Spalte) um 1 erhöhen
+const SCHEMA_VERSION = 13; // bei jeder Schema-Änderung (neue Tabelle/Spalte) um 1 erhöhen
 function init_schema(PDO $pdo): void {
     // Schema nur prüfen, wenn es sich geändert hat (spart pro Anfrage ~15 Datenbankzugriffe)
     if ((int)$pdo->query('PRAGMA user_version')->fetchColumn() >= SCHEMA_VERSION) return;
@@ -205,6 +205,8 @@ function init_schema(PDO $pdo): void {
     // Testbenutzer (Debug): kein Login, bucht nichts; je Weg (Terminal/Chip, App) einzeln abschaltbar
     foreach (['test_user' => 0, 'test_terminal' => 1, 'test_web' => 1] as $c => $def)
         if (!in_array($c, $cols, true)) $pdo->exec("ALTER TABLE users ADD COLUMN $c INTEGER NOT NULL DEFAULT $def");
+    // Dienstkonten gelöschter Terminals aus der Benutzerliste nehmen (Zeile bleibt für die Historie)
+    $pdo->exec("UPDATE users SET deleted_at='" . date('Y-m-d H:i:s') . "' WHERE deleted_at IS NULL AND is_member=0 AND active=0 AND username LIKE 'terminal-%' AND display_name LIKE 'Plopp-Terminal %' AND id NOT IN (SELECT user_id FROM terminal_devices)");
     $ecols = array_column($pdo->query('PRAGMA table_info(entries)')->fetchAll(), 'name');
     if (!in_array('cost_cents', $ecols, true)) $pdo->exec('ALTER TABLE entries ADD COLUMN cost_cents INTEGER NOT NULL DEFAULT 0');
     $pcols = array_column($pdo->query('PRAGMA table_info(purchases)')->fetchAll(), 'name');

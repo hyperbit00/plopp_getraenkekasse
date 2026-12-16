@@ -7,7 +7,7 @@ mkdir($tmp . '/data', 0777, true);
 function cp(string $a, string $b): void { @mkdir($b, 0777, true); foreach (scandir($a) as $f) { if ($f === '.' || $f === '..') continue; is_dir("$a/$f") ? cp("$a/$f", "$b/$f") : copy("$a/$f", "$b/$f"); } }
 cp($app, $tmp . '/inst');
 file_put_contents($tmp . '/inst/config.php', "<?php return ['db_path' => '" . $tmp . "/data/t.sqlite', 'timezone' => 'Europe/Berlin', 'session_days' => 30, 'canonical_url' => '', 'default_app_name' => 'T', 'default_plopp_url' => ''];");
-require $tmp . '/inst/lib/core.php'; require $tmp . '/inst/lib/booking.php';
+require $tmp . '/inst/lib/core.php'; require $tmp . '/inst/lib/booking.php'; require $tmp . '/inst/lib/terminal.php';
 $pdo = db();
 $fail = 0;
 function ok(bool $c, string $m): void { global $fail; echo ($c ? '  ok   ' : '  FAIL ') . $m . "\n"; if (!$c) $fail++; }
@@ -51,6 +51,22 @@ ok($t, 'App abgeschaltet: abgelehnt');
 $pdo->prepare('UPDATE users SET active=0, test_web=1, test_terminal=1 WHERE id=?')->execute([$test]);
 $t = rejected($tmp, $test, 'web', $adm);
 ok($t, 'deaktiviert: abgelehnt');
+
+echo "Dienstkonto eines Terminals\n";
+$list = fn() => array_column($pdo->query("SELECT username FROM users WHERE deleted_at IS NULL AND id NOT IN (SELECT user_id FROM terminal_devices)")->fetchAll(), 'username');
+terminal_add('kasse1', $adm);
+ok(!in_array('terminal-kasse1', $list(), true), 'Dienstkonto steht nicht in der Benutzerliste');
+$did = (int)$pdo->query("SELECT id FROM terminal_devices WHERE name='kasse1'")->fetchColumn();
+terminal_delete($did, $adm);
+$row = $pdo->query("SELECT deleted_at, display_name FROM users WHERE username='terminal-kasse1'")->fetch();
+ok($row && $row['deleted_at'] !== null && $row['display_name'] === 'Plopp-Terminal kasse1', 'gelöschtes Terminal: Konto entfernt, Name für die Historie behalten');
+ok(!in_array('terminal-kasse1', $list(), true), 'und nicht in der Liste');
+terminal_add('kasse1', $adm);
+ok($pdo->query("SELECT deleted_at FROM users WHERE username='terminal-kasse1'")->fetchColumn() === null, 'gleicher Name später: Konto wird wiederverwendet');
+$pdo->exec("INSERT INTO users(username,display_name,pw_hash,role,is_member,active,created_at) VALUES('terminal-alt','Plopp-Terminal alt','x','user',0,0,'2026-01-01 00:00:00')");
+$pdo->exec('PRAGMA user_version = 0'); init_schema($pdo);
+ok($pdo->query("SELECT deleted_at FROM users WHERE username='terminal-alt'")->fetchColumn() !== null, 'Altlast (Konto ohne Terminal) wird beim Update bereinigt');
+ok($pdo->query("SELECT deleted_at FROM users WHERE username='terminal-kasse1'")->fetchColumn() === null, 'Konto eines vorhandenen Terminals bleibt');
 
 function rr(string $d): void { foreach (scandir($d) as $f) { if ($f === '.' || $f === '..') continue; is_dir("$d/$f") ? rr("$d/$f") : unlink("$d/$f"); } rmdir($d); }
 rr($tmp);

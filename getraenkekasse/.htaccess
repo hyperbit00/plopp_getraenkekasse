@@ -7,8 +7,8 @@ Options -Indexes
   RewriteCond %{HTTP_HOST} ^plopp\. [NC]
   RewriteRule ^$ plopp.php [L]
 </IfModule>
-# Interne Dateien nie ausliefern: Konfiguration, Dokumentation (HANDOVER.md u. a. .md/.txt), Skripte, Datenbanken
-<FilesMatch "(?i)^(config\.php|config\.example\.php|HANDOVER\.md|.*\.(md|txt|sh|sqlite|sqlite3|db|log|key|bak|zip))$">
+# Interne Dateien nie ausliefern: Konfiguration, Dokumentation (.md/.txt), Skripte, Datenbanken
+<FilesMatch "(?i)^(config\.php|config\.example\.php|.*\.(md|txt|sh|sqlite|sqlite3|db|log|key|bak|zip))$">
   Require all denied
 </FilesMatch>
 <IfModule mod_headers.c>

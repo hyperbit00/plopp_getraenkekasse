@@ -13,7 +13,7 @@ ein ESP32-Touch-Terminal mit NFC-/RFID-Leser, an dem Striche per Chip gebucht we
 | `terminal/firmware/` | ESP32-Firmware (PlatformIO) |
 | `terminal/case/` | 3D-Druck-Gehäuse (SCAD + STL) |
 | `terminal/API.md` | Schnittstelle Terminal ↔ Server |
-| `docs/` | Übergabe-Dokumentation, Bilder |
+| `docs/` | [Handbuch](docs/HANDBUCH.md), [technische Doku](docs/ENTWICKLUNG.md), [Änderungsprotokoll](docs/CHANGELOG.md), Bilder |
 
 ## Getränkekasse installieren
 

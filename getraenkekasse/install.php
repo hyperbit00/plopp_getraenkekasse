@@ -40,7 +40,7 @@ button{background:#c0392b;color:#fff;border:0;padding:13px;border-radius:8px;wid
 .e{background:#5a1f1f;padding:10px;border-radius:8px;margin-bottom:12px}.ok{background:#1f4d2b;padding:10px;border-radius:8px}a{color:#ff8a7a}</style></head><body><div class="c">
 <h1>🍺 Getränkekasse einrichten</h1>
 <?php if ($problems): foreach ($problems as $p): ?><div class="e"><?= $p ?></div><?php endforeach;
-elseif ($done): ?><div class="ok">Admin angelegt. Bitte <strong>install.php jetzt vom Server löschen</strong> (sie ist ohnehin gesperrt).<br><br><strong>Wichtig:</strong> Rufe zur Kontrolle <code>/getraenkekasse/data/</code> im Browser auf – es muss „Verboten/403“ erscheinen. Sonst Datenbank außerhalb des Web-Roots ablegen (siehe HANDOVER.md).</div><p><a href="./">Zur Anmeldung →</a></p>
+elseif ($done): ?><div class="ok">Admin angelegt. Bitte <strong>install.php jetzt vom Server löschen</strong> (sie ist ohnehin gesperrt).<br><br><strong>Wichtig:</strong> Rufe zur Kontrolle <code>/getraenkekasse/data/</code> im Browser auf – es muss „Verboten/403“ erscheinen. Sonst Datenbank außerhalb des Web-Roots ablegen (siehe docs/HANDBUCH.md).</div><p><a href="./">Zur Anmeldung →</a></p>
 <?php elseif ($locked): ?><div class="e">Die Einrichtung wurde bereits durchgeführt (es existiert schon ein Admin) und ist gesperrt. Diese Datei kann gelöscht werden.<br><br><small>Falls du die Einrichtung noch nicht durchgeführt hast: Im Ordner <code>data/</code> liegt eine alte Datenbank (<code>getraenkekasse.sqlite</code>). Lösche sie per FTP und lade diese Seite neu.</small></div><p><a href="./">Zur App →</a></p>
 <?php else: ?>
 <p>Lege den ersten Server-Admin an. Weitere Benutzer legst du danach in der App an.</p>

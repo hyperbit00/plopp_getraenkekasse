@@ -3,7 +3,7 @@
 // ANLEITUNG: Diese Datei als "config.php" kopieren und anpassen. config.php wird NICHT ins Git übernommen
 // und ist per .htaccess gesperrt.
 return [
-    // Pfad zur SQLite-Datenbank. EMPFOHLEN: außerhalb des Web-Roots ablegen (siehe docs/HANDOVER.md).
+    // Pfad zur SQLite-Datenbank. EMPFOHLEN: außerhalb des Web-Roots ablegen (siehe docs/HANDBUCH.md).
     // Standard: Unterordner data/ (durch .htaccess gesperrt).
     'db_path'      => __DIR__ . '/data/getraenkekasse.sqlite',
 

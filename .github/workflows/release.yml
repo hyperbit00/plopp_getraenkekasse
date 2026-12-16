@@ -38,6 +38,18 @@ jobs:
             0x1000 $B/bootloader.bin 0x8000 $B/partitions.bin 0xe000 "$BOOT_APP0" 0x10000 $B/firmware.bin
           # PHP-Paket der Getränkekasse (ohne config.php und Datenbank)
           (cd getraenkekasse && zip -qr ../dist/getraenkekasse.zip . -x 'config.php' 'data/*.sqlite*' 'data/backups/*')
+          # manifest.json: Versionen und Prüfsummen, daraus erkennt die Update-Funktion der Getränkekasse das Release
+          python3 - <<'PY'
+          import json, hashlib, os, re
+          app = re.search(r"const APP_VERSION = '([^']+)'", open('getraenkekasse/lib/version.php', encoding='utf-8').read()).group(1)
+          fw = re.search(r'#define FW_VERSION "([^"]+)"', open('terminal/firmware/src/main.cpp', encoding='utf-8').read()).group(1)
+          files = {}
+          for n in ('getraenkekasse.zip', 'plopp-terminal-update.bin'):
+              b = open('dist/' + n, 'rb').read()
+              files[n] = {'sha256': hashlib.sha256(b).hexdigest(), 'size': len(b)}
+          json.dump({'app_version': app, 'fw_version': fw, 'files': files}, open('dist/manifest.json', 'w'), indent=2)
+          print(open('dist/manifest.json').read())
+          PY
           (cd dist && sha256sum * > SHA256SUMS.txt)
           ls -la dist
 
@@ -47,3 +59,4 @@ jobs:
           files: dist/*
           generate_release_notes: true
           draft: true
+          prerelease: ${{ contains(github.ref_name, '-') }}

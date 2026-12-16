@@ -17,7 +17,7 @@ function backup_dir(): string {
 }
 
 function backup_kind(string $name): string {
-    return preg_match('/_(auto|manuell|vor-restore|vor-loeschen)(-\d+)?\.sqlite$/', $name, $m) ? $m[1] : 'extern';
+    return preg_match('/_(auto|manuell|vor-restore|vor-loeschen|vor-update)(-\d+)?\.sqlite$/', $name, $m) ? $m[1] : 'extern';
 }
 
 function backup_list(): array {
@@ -39,7 +39,7 @@ function backup_path(string $name): string {
 
 /** Konsistente Kopie der laufenden Datenbank (VACUUM INTO). Gibt den Dateinamen zurück. */
 function backup_create(string $kind = 'manuell'): string {
-    if (!in_array($kind, ['auto', 'manuell', 'vor-restore', 'vor-loeschen'], true)) $kind = 'manuell';
+    if (!in_array($kind, ['auto', 'manuell', 'vor-restore', 'vor-loeschen', 'vor-update'], true)) $kind = 'manuell';
     $dir = backup_dir();
     $base = 'gk_' . date('Y-m-d_His') . '_' . $kind; $name = $base . '.sqlite'; $n = 1;
     while (file_exists("$dir/$name")) { $name = $base . '-' . (++$n) . '.sqlite'; }
@@ -84,7 +84,7 @@ function backup_prune(): void {
     $keep = max(1, (int)setting('backup_keep'));
     $auto = array_values(array_filter(backup_list(), fn($b) => $b['kind'] === 'auto'));
     foreach (array_slice($auto, $keep) as $b) @unlink(backup_dir() . '/' . $b['name']);
-    foreach (['vor-restore', 'vor-loeschen'] as $k) {
+    foreach (['vor-restore', 'vor-loeschen', 'vor-update'] as $k) {
         $vr = array_values(array_filter(backup_list(), fn($b) => $b['kind'] === $k));
         foreach (array_slice($vr, 10) as $b) @unlink(backup_dir() . '/' . $b['name']);
     }

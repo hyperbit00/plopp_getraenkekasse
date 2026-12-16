@@ -30,7 +30,7 @@
 
 #include "config.h"
 #undef FW_VERSION                 // Version gehört zur Firmware, nicht zur (eigenen) config.h
-#define FW_VERSION "2.0.0-pre1"
+#define FW_VERSION "2.0.0-pre2"
 #if __has_include("plopp_sample_eigen.h")
 #include "plopp_sample_eigen.h"   // eigener Ton (nicht im Git), siehe terminal/tools/make_sample.py
 #else
@@ -362,6 +362,12 @@ static volatile int g_freeLeft = 0, g_freeTotal = 0;
 static String g_freeCid;                      // Client-ID des zuletzt als Freibier bestätigten Strichs
 static volatile bool g_otaBusy = false;       // Firmware-Update läuft: alles andere pausiert
 static volatile int g_otaPct = 0;
+// Firmware-Update über die Getränkekasse: Freigabe kommt mit dem Abgleich (fu = {v, s, n}), geladen wird über ?a=fw
+static String g_fuV, g_fuSha;               // freigegebene Version und SHA-256
+static uint32_t g_fuN = 0;                  // Größe in Byte
+static String g_fwErr;                      // Fehlergrund des letzten Versuchs (geht beim nächsten Abgleich an den Server)
+static uint32_t g_fuRetryAt = 0;            // frühester nächster Versuch nach einem Fehler
+static volatile uint32_t g_userMs = 0;      // letzte Bedienung (Touch oder Chip): während der Bedienung kein Update starten
 static String g_apPw;                         // Setup-WLAN-Passwort (wird am Display angezeigt)
 static volatile bool g_apOn = false;
 
@@ -477,6 +483,8 @@ static bool addBooking(uint16_t user, char src, String& cidOut) {
 static bool applySync(const String& resp, bool save) {
   JsonDocument d;
   if (deserializeJson(d, resp)) return false;
+  if (d["fu"].is<JsonObject>()) { g_fuV = String(d["fu"]["v"] | ""); g_fuSha = String(d["fu"]["s"] | ""); g_fuN = d["fu"]["n"] | 0; }
+  else g_fuV = "";
   if (save && d["c"].is<JsonObject>()) {                 // neue Einstellungen aus der Terminal-Verwaltung
     JsonObject c = d["c"];
     uint32_t idle = constrain(c["idle"] | 10, 5, 120) * 1000UL;
@@ -632,6 +640,7 @@ static bool pairCall(String base, const String& code, String& name, String& key,
 
 static bool doSync() {
   String path = "?a=sync&ip=" + WiFi.localIP().toString() + "&fw=" FW_VERSION "&r=" + String((int)g_cfgRev);
+  if (g_fwErr.length()) path += "&fe=" + g_fwErr;   // nur Buchstaben, Ziffern und _ (siehe otaFromServer)
   { Lock l; if (g_hash.length()) path += "&h=" + g_hash; }
   String resp;
   int code;
@@ -758,6 +767,71 @@ static void runJob() {
   g_jobState = 2;
 }
 
+// Firmware-Update vom Server (nach Freigabe in der Verwaltung): laden, SHA-256 prüfen, erst dann aktivieren.
+// Rückgabe: 1 = installiert (Neustart folgt), 0 = fehlgeschlagen (g_fwErr gesetzt), -1 = jetzt ungünstig, später erneut versuchen.
+static int otaFromServer() {
+  if (!g_fuV.length() || g_fuV == FW_VERSION || g_fuSha.length() != 64 || g_fuN < 100000 || g_fuN > 0x1B0000) return -1;
+  { Lock l; if (!g_queue.empty() || g_jobState != 0) return -1; }              // erst offene Striche abliefern
+  if (millis() - g_userMs < 20000) return -1;                                  // nicht mitten in einer Bedienung
+  xSemaphoreTake(g_apiMx, portMAX_DELAY);
+  struct Rel { ~Rel() { xSemaphoreGive(g_apiMx); } } rel;
+  g_fwErr = "";
+  String url = g_cfg.api + "?a=fw";
+  g_http.end(); g_sc.stop(); g_pc.stop();
+  WiFiClient& cl = url.startsWith("https") ? (WiFiClient&)g_sc : g_pc;
+  if (!g_http.begin(cl, url)) { g_fwErr = "begin"; return 0; }
+  g_http.setReuse(false);
+  g_http.setConnectTimeout(5000);
+  g_http.setTimeout(15000);
+  g_http.addHeader("X-Terminal-Key", g_cfg.key);
+  int code = g_http.GET();
+  if (code != 200) { g_fwErr = "http_" + String(code < 0 ? 0 : code); g_http.end(); return 0; }
+  int len = g_http.getSize();
+  if (len != (int)g_fuN) { g_fwErr = "size"; g_http.end(); return 0; }
+  g_otaPct = 0; g_otaBusy = true;                                              // Anzeige "Firmware-Update", Netz/NFC/Touch pausieren
+  if (!Update.begin(len)) { g_fwErr = "space"; g_otaBusy = false; g_http.end(); return 0; }
+  mbedtls_sha256_context sc;
+  mbedtls_sha256_init(&sc);
+  mbedtls_sha256_starts_ret(&sc, 0);
+  WiFiClient* s = g_http.getStreamPtr();
+  uint8_t buf[1024];
+  int got = 0;
+  uint32_t lastData = millis();
+  bool ok = true;
+  while (got < len) {
+    int av = s->available();
+    if (av <= 0) {
+      if (!s->connected()) { ok = false; g_fwErr = "cut"; break; }
+      if (millis() - lastData > 20000) { ok = false; g_fwErr = "timeout"; break; }
+      delay(2);
+      continue;
+    }
+    int n = s->readBytes(buf, std::min<int>(std::min<int>(av, (int)sizeof buf), len - got));
+    if (n <= 0) continue;
+    if (got == 0 && buf[0] != 0xE9) { ok = false; g_fwErr = "magic"; break; }
+    mbedtls_sha256_update_ret(&sc, buf, n);
+    if (Update.write(buf, n) != (size_t)n) { ok = false; g_fwErr = "write"; break; }
+    got += n;
+    lastData = millis();
+    g_otaPct = std::min(99, (int)((int64_t)got * 100 / len));
+  }
+  unsigned char dig[32];
+  mbedtls_sha256_finish_ret(&sc, dig);
+  mbedtls_sha256_free(&sc);
+  g_http.end();
+  if (ok) {
+    char hx[65];
+    for (int i = 0; i < 32; i++) snprintf(hx + i * 2, 3, "%02x", dig[i]);
+    if (!g_fuSha.equalsIgnoreCase(hx)) { ok = false; g_fwErr = "sha"; }          // Prüfsumme stimmt nicht: nichts aktivieren
+  }
+  if (!ok) { Update.abort(); g_otaBusy = false; return 0; }
+  if (!Update.end(true)) { g_fwErr = "end"; g_otaBusy = false; return 0; }
+  g_otaPct = 100;
+  delay(600);
+  ESP.restart();
+  return 1;
+}
+
 static void startSetupAp() {
   if (g_apOn) return;
   if (!g_apPw.length()) { char b[12]; snprintf(b, sizeof b, "%08u", (unsigned)(esp_random() % 100000000UL)); g_apPw = b; }
@@ -783,10 +857,14 @@ static void netTask(void*) {
 #endif
 
   uint32_t lastSync = 0, lastAttempt = 0 - RETRY_MS;
+  uint32_t staSince = 0;   // seit wann im Heim-WLAN verbunden
   uint32_t failN = 0;   // Fehlversuche in Folge: Wiederholabstand wächst, damit der Server (Schutzsperre!) nicht bedrängt wird
   for (;;) {
     g_wifi = (WiFi.status() == WL_CONNECTED);
     if (g_otaBusy) { vTaskDelay(pdMS_TO_TICKS(100)); continue; }   // Firmware-Update läuft
+    // Setup-WLAN schaltet sich ab, wenn das Terminal 10 Minuten lang im Heim-WLAN verbunden ist (Weboberfläche bleibt über dessen Adresse erreichbar)
+    if (g_wifi) { if (!staSince) staSince = millis(); if (g_apOn && millis() - staSince > 600000UL) { WiFi.softAPdisconnect(true); g_apOn = false; } }
+    else staSince = 0;
     if (!g_wifi) {
       g_online = false;
       // Kein WLAN nach 60 s: Setup-WLAN öffnen, damit man die Einstellungen korrigieren kann
@@ -818,6 +896,9 @@ static void netTask(void*) {
         lastAttempt = now;
         doSync();
         failN = g_online ? 0 : failN + 1;
+        if (g_online && g_fuV.length() && g_fuV != FW_VERSION && (int32_t)(millis() - g_fuRetryAt) >= 0) {
+          if (otaFromServer() == 0) g_fuRetryAt = millis() + 1800000UL;           // nach einem Fehler 30 Minuten warten
+        }
       }
     }
     vTaskDelay(pdMS_TO_TICKS(15));
@@ -2488,7 +2569,7 @@ void loop() {
   }
   static bool dimmed = false;
   if (e.t != E_NONE && dimmed) { e.t = E_NONE; g_lastAct = now; }   // Display war abgedunkelt: Antippen weckt nur auf
-  if (e.t != E_NONE) g_lastAct = now;
+  if (e.t != E_NONE) { g_lastAct = now; g_userMs = now; }
   {
     bool wantDim = g_dimMs > 0 && since(g_lastAct) > g_dimMs;
     if (wantDim != dimmed) { dimmed = wantDim; lcd.setBrightness(dimmed ? (uint8_t)((uint32_t)g_dimLvl * 255 / 100) : 255); }
@@ -2507,7 +2588,7 @@ void loop() {
   if (g_nfcHas) {
     String uid;
     { Lock l; uid = g_nfcEvt; g_nfcHas = false; }
-    if (g_nfcWanted) onChip(uid);
+    if (g_nfcWanted) { g_userMs = now; onChip(uid); }
   }
 
   if (g_scr == S_NFCTEST) {

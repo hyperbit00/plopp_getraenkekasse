@@ -7,6 +7,7 @@ require __DIR__ . '/lib/version.php';
 require __DIR__ . '/lib/webauthn.php';
 require __DIR__ . '/lib/userimport.php';
 require __DIR__ . '/lib/booking.php';
+require __DIR__ . '/lib/update.php';
 require __DIR__ . '/lib/terminal.php';
 
 header('X-Content-Type-Options: nosniff');
@@ -964,6 +965,45 @@ case 'terminal_toggle':
     need_admin();
     tx(fn() => terminal_set_active(int_in($in, 'id'), !empty($in['active']), $uid));
     out(['ok' => true]);
+
+case 'terminal_fw_install':
+    need_admin();
+    $fv = tx(fn() => terminal_fw_install(int_in($in, 'id'), $uid));
+    out(['ok' => true, 'version' => $fv] + terminal_overview());
+
+case 'terminal_fw_cancel':
+    need_admin();
+    tx(fn() => terminal_fw_cancel(int_in($in, 'id'), $uid));
+    out(['ok' => true] + terminal_overview());
+
+// ---- Updates über GitHub-Releases (nur Server-Admin) ----
+case 'update_status':
+    need_admin();
+    out(['ok' => true] + upd_status());
+
+case 'update_check':
+    need_admin();
+    try { upd_check(true); } catch (RuntimeException $e) { fail($e->getMessage(), 502); }
+    out(['ok' => true] + upd_status());
+
+case 'update_settings': {
+    need_admin();
+    $repo = trim((string)($in['repo'] ?? ''));
+    if ($repo !== '' && !preg_match('#^[A-Za-z0-9._-]{1,60}/[A-Za-z0-9._-]{1,100}$#', $repo)) fail('Repository im Format Besitzer/Name angeben');
+    tx(function () use ($repo, $in, $uid) {
+        set_setting('update_repo', $repo);
+        set_setting('update_pre', !empty($in['pre']) ? '1' : '0');
+        set_setting('update_info', ''); set_setting('update_checked', '0');
+        audit($uid, 'update_settings', null, $repo . (!empty($in['pre']) ? ' (mit Vorabversionen)' : ''));
+    });
+    out(['ok' => true] + upd_status());
+}
+
+case 'update_app_install':
+    need_admin();
+    @set_time_limit(180);
+    try { $res = upd_install_app($uid); } catch (RuntimeException $e) { fail($e->getMessage(), 502); }
+    out(['ok' => true] + $res);
 
 case 'terminal_pin':
     need_admin();

@@ -331,6 +331,7 @@ window.viewAdmin = async function (p) {
   if (!isAdmin()) throw new Error('Nur für Server-Admins');
   if (p[0] === 'backups') return adminBackups();
   if (p[0] === 'terminal') return adminTerminal();
+  if (p[0] === 'updates') return adminUpdates();
   return p[0] === 'settings' ? adminSettings() : adminUsers();
 };
 
@@ -744,6 +745,7 @@ async function adminTerminal() {
         const r = await api('terminal_pair_code', { id: d.id }); newKey = r.pair; refresh(r);
       }) }, '🔗 Neu koppeln (Code)')),
       h('div', { class: 'mute small' }, 'zuletzt gesehen: ' + (d.last_seen ? fmtTs(d.last_seen) : 'noch nie') + (d.fw ? ' · Firmware ' + d.fw : '')),
+      fwBlock(d),
       d.ip ? h('div', { style: 'margin-top:6px' }, 'Lokale Adresse: ',
         h('a', { href: 'http://' + d.ip + '/', target: '_blank', rel: 'noopener' }, 'http://' + d.ip + '/'),
         h('div', { class: 'mute small' }, 'Zum Öffnen musst du im selben WLAN/Netzwerk wie das Terminal sein (die Adresse gilt nur dort, nicht von unterwegs).'))
@@ -768,8 +770,23 @@ async function adminTerminal() {
         toast('✓ Gespeichert – das Terminal übernimmt es beim nächsten Abgleich'); refresh(r);
       }) }, 'Einstellungen senden')));
   }
+  let fwLatest = '';
+  // Firmware-Update je Gerät: Freigabe per Klick, das Terminal lädt die Datei vom Server und installiert sie
+  function fwBlock(d) {
+    if (d.fw_want) return h('div', { class: 'warn small', style: 'margin-top:6px' }, '⏳ Firmware-Update auf ' + d.fw_want + ' ist freigegeben – das Terminal installiert beim nächsten Abgleich (Anzeige „Firmware-Update“, nicht ausschalten). ',
+      d.fw_err ? h('b', {}, 'Letzter Fehler am Terminal: ' + d.fw_err + '. ') : null,
+      h('button', { class: 'btn sec sm', onclick: () => guard(async () => { const r = await api('terminal_fw_cancel', { id: d.id }); refresh(r); }) }, 'Zurücknehmen'));
+    if (!fwLatest || fwLatest === d.fw) return fwLatest && d.fw ? h('div', { class: 'ok small', style: 'margin-top:6px' }, '✓ Firmware ist auf dem Stand des letzten Releases') : null;
+    return h('div', { class: 'card', style: 'margin-top:8px;border:1px solid var(--red)' }, h('b', { class: 'small' }, 'Neue Firmware ' + fwLatest + ' verfügbar'),
+      h('div', { class: 'mute small' }, 'Der Server lädt die Datei, prüft die Prüfsumme und gibt sie für dieses Terminal frei. Es installiert sie dann selbst (etwa eine Minute, danach Neustart). Es sollte währenddessen niemand buchen.'),
+      h('div', { class: 'btns' }, h('button', { class: 'btn sm', disabled: !d.online || !d.active, onclick: () => guard(async () => {
+        if (!confirm('Firmware ' + fwLatest + ' auf „' + d.name + '“ installieren?')) return;
+        const r = await api('terminal_fw_install', { id: d.id }); toast('✓ Freigegeben – das Terminal installiert beim nächsten Abgleich', { ms: 6000 }); refresh(r);
+      }) }, '⬇️ Installieren')), !d.online ? h('div', { class: 'mute small' }, 'Nur möglich, solange das Terminal online ist.') : null);
+  }
   async function refresh(j) {
     j = j || await api('terminal_list');
+    fwLatest = j.fw_latest || '';
     const name = h('input', { type: 'text', placeholder: 'z. B. Gerätehaus', maxLength: 24, autocapitalize: 'off' });
     const pin = h('input', { type: 'password', inputMode: 'numeric', placeholder: '4–8 Ziffern', maxLength: 8, autocomplete: 'off' });
     put(box,
@@ -795,6 +812,43 @@ async function adminTerminal() {
   }
   await refresh();
   return { el: [back('#/menu', 'Menü'), h('h2', { style: 'margin-bottom:0' }, '📟 Plopp-Terminal'), box], refresh };
+}
+
+// ---------- Updates (GitHub-Releases) ----------
+async function adminUpdates() {
+  const box = h('div');
+  const ago = ts => ts ? new Date(ts * 1000).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : 'noch nie';
+  async function refresh(j) {
+    j = j || await api('update_status');
+    const repo = h('input', { type: 'text', value: j.repo, placeholder: 'Besitzer/Repository', autocapitalize: 'off', spellcheck: false });
+    const pre = h('input', { type: 'checkbox', checked: !!j.pre });
+    put(box,
+      h('div', { class: 'card' },
+        h('div', { class: 'row sp' }, h('div', {}, h('b', {}, 'Installierte Version'), h('div', {}, j.app_version)),
+          h('div', { class: 'right small mute' }, 'Zuletzt geprüft: ' + ago(j.checked))),
+        j.have ? h('div', { style: 'margin-top:10px' },
+          h('div', { class: j.app_new ? 'warn' : 'ok' }, j.app_new ? '⬇️ Neue Version ' + j.new_app_version + ' verfügbar' + (j.prerelease ? ' (Vorabversion)' : '') : '✓ Die App ist auf dem neuesten Stand'),
+          j.name || j.tag ? h('div', { class: 'mute small' }, (j.name || j.tag) + (j.published ? ' · ' + j.published.slice(0, 10) : '')) : null,
+          j.notes ? h('pre', { class: 'small', style: 'white-space:pre-wrap;max-height:12em;overflow:auto;margin:8px 0' }, j.notes) : null,
+          h('div', { class: 'mute small' }, 'Dazu gehört Terminal-Firmware ' + j.fw_latest + ' (Installation je Gerät unter „Plopp-Terminal“).'))
+          : h('div', { class: 'mute', style: 'margin-top:10px' }, j.none ? 'Es gibt noch kein veröffentlichtes Release.' : 'Noch nicht geprüft.'),
+        h('div', { class: 'btns' },
+          h('button', { class: 'btn sec', onclick: e => guard(async () => { e.currentTarget.disabled = true; const r = await api('update_check', {}); toast('✓ Geprüft'); refresh(r); }) }, '🔄 Jetzt prüfen'),
+          j.app_new ? h('button', { class: 'btn', onclick: e => guard(async () => {
+            if (!confirm('Version ' + j.new_app_version + ' installieren?\n\nDavor wird automatisch eine Sicherung der Datenbank angelegt. config.php und deine Daten bleiben unverändert. Die Seite lädt danach neu.')) return;
+            const b = e.currentTarget; b.disabled = true; b.textContent = 'Installiere …';
+            try { const r = await api('update_app_install', {}); toast('✓ Aktualisiert auf ' + r.to + ' (' + r.files + ' Dateien). Sicherung: ' + r.backup, { ms: 8000 }); setTimeout(() => location.reload(), 1500); }
+            catch (x) { b.disabled = false; b.textContent = '⬇️ Jetzt installieren'; throw x; }
+          }) }, '⬇️ Jetzt installieren') : null)),
+      h('h2', {}, 'Quelle'),
+      h('div', { class: 'card' },
+        h('label', { class: 'f', style: 'margin-top:0' }, 'GitHub-Repository (öffentlich)'), repo,
+        h('label', { class: 'chk' }, pre, ' Auch Vorabversionen anbieten (zum Testen)'),
+        h('div', { class: 'mute small' }, 'Der Server fragt nur nach veröffentlichten Releases. Es wird nie von selbst installiert, nur auf deinen Klick.'),
+        h('div', { class: 'btns' }, h('button', { class: 'btn sec', onclick: () => guard(async () => { const r = await api('update_settings', { repo: repo.value, pre: pre.checked ? 1 : 0 }); toast('✓ Gespeichert'); refresh(r); }) }, 'Speichern'))));
+  }
+  await refresh();
+  return { el: [back('#/menu', 'Menü'), h('h2', { style: 'margin-bottom:0' }, '⬇️ Updates'), box], refresh };
 }
 
 // A4-Aushang: QR-Code + Kurzanleitung (passt auf eine Seite)

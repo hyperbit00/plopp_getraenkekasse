@@ -34,7 +34,7 @@ function db(): PDO {
     return $pdo;
 }
 
-const SCHEMA_VERSION = 10; // bei jeder Schema-Änderung (neue Tabelle/Spalte) um 1 erhöhen
+const SCHEMA_VERSION = 11; // bei jeder Schema-Änderung (neue Tabelle/Spalte) um 1 erhöhen
 function init_schema(PDO $pdo): void {
     // Schema nur prüfen, wenn es sich geändert hat (spart pro Anfrage ~15 Datenbankzugriffe)
     if ((int)$pdo->query('PRAGMA user_version')->fetchColumn() >= SCHEMA_VERSION) return;
@@ -197,7 +197,8 @@ function init_schema(PDO $pdo): void {
     // Terminal-Fernkonfiguration: gemeldete IP/Firmware, gewünschte Einstellungen (JSON) samt Versionsstand
     $tcols = array_column($pdo->query('PRAGMA table_info(terminal_devices)')->fetchAll(), 'name');
     foreach (['ip' => "TEXT NOT NULL DEFAULT ''", 'fw' => "TEXT NOT NULL DEFAULT ''", 'cfg' => "TEXT NOT NULL DEFAULT ''",
-              'cfg_rev' => 'INTEGER NOT NULL DEFAULT 0', 'applied_rev' => 'INTEGER NOT NULL DEFAULT 0'] as $c => $def)
+              'cfg_rev' => 'INTEGER NOT NULL DEFAULT 0', 'applied_rev' => 'INTEGER NOT NULL DEFAULT 0',
+              'fw_want' => "TEXT NOT NULL DEFAULT ''", 'fw_err' => "TEXT NOT NULL DEFAULT ''"] as $c => $def)
         if (!in_array($c, $tcols, true)) $pdo->exec("ALTER TABLE terminal_devices ADD COLUMN $c $def");
     // Gäste/Kostenstellen: Striche bezahlt die Kasse (entries.free = 2, Wert in cost_cents), users.no_charge markiert solche Benutzer
     if (!in_array('no_charge', $cols, true)) $pdo->exec('ALTER TABLE users ADD COLUMN no_charge INTEGER NOT NULL DEFAULT 0');
@@ -218,12 +219,11 @@ function now(): string { return date('Y-m-d H:i:s'); }
 function today(): string { return date('Y-m-d'); }
 
 function setting(string $k, $default = null) {
-    static $cache = null;
-    if ($cache === null) {
-        $cache = [];
-        foreach (db()->query('SELECT k,v FROM settings') as $r) $cache[$r['k']] = $r['v'];
+    if (!isset($GLOBALS['_settings_cache'])) {
+        $GLOBALS['_settings_cache'] = [];
+        foreach (db()->query('SELECT k,v FROM settings') as $r) $GLOBALS['_settings_cache'][$r['k']] = $r['v'];
     }
-    if (array_key_exists($k, $cache)) return $cache[$k];
+    if (array_key_exists($k, $GLOBALS['_settings_cache'])) return $GLOBALS['_settings_cache'][$k];
     $defaults = [
         'app_name' => cfg('default_app_name'),
         'sound_enabled' => '1',     // Plopp-Ton beim Anstreichen (Admin kann abschalten)
@@ -244,6 +244,7 @@ function setting(string $k, $default = null) {
 }
 function set_setting(string $k, string $v): void {
     db()->prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v')->execute([$k, $v]);
+    if (isset($GLOBALS['_settings_cache'])) $GLOBALS['_settings_cache'][$k] = $v;   // Zwischenspeicher der laufenden Anfrage mitführen
 }
 
 /** Freibier-Bestand direkt aus der Datenbank lesen/schreiben (nicht aus dem Cache): wird innerhalb von Transaktionen verwendet. */

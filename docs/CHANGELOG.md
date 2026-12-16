@@ -2,6 +2,11 @@
 
 Sichtbare Änderungen der Web-App (Getränkekasse), neueste zuerst. Die Firmware des Terminals hat eine eigene Versionsnummer (siehe `terminal/firmware`).
 
+## 1.27.0 (2026-12-16)
+
+- **neu** (admin): Updates mit einem Klick: Server-Admin → Updates prüft das neueste GitHub-Release und installiert es (vorher automatische Datensicherung, Prüfsumme, config.php und Daten bleiben unberührt).
+- **neu** (admin): Plopp-Terminal: neue Firmware lässt sich je Gerät freigeben und wird vom Terminal selbst installiert, ohne USB-Kabel. Braucht Firmware 2.0.0-pre2.
+
 ## 1.26.2 (2026-12-16)
 
 - **besser** (admin): Sicherheit: Die Einrichtungsseite (install.php) bleibt gesperrt, sobald es einen Benutzer gibt, auch wenn alle Admins deaktiviert werden.

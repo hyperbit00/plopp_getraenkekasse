@@ -1,5 +1,5 @@
 // Service Worker: App-Hülle offline verfügbar machen. Daten (api.php) werden NIE gecacht.
-const CACHE = 'getraenkekasse-1.26.2'; // bei jedem Release mit lib/version.php hochzählen
+const CACHE = 'getraenkekasse-1.27.0'; // bei jedem Release mit lib/version.php hochzählen
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

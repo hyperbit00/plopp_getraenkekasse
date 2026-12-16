@@ -63,6 +63,14 @@ Schema MAJOR.MINOR.PATCH (MAJOR = Umbau, MINOR = neue Funktion, PATCH = Fehlerbe
 
 **Hilfe in der App:** Texte in `assets/help.js` (Liste `HELP`, je Abschnitt Zielgruppe `alle`/`kw`/`admin`). Jeder sieht nur die Abschnitte seiner Rolle, es gibt eine Suche.
 
+## Update-System (seit 1.27.0, `lib/update.php`)
+
+- Quelle: GitHub-Releases von `update_repo` (Einstellung > `config.php` > Standard `hyperbit00/plopp_getraenkekasse`). Entwürfe werden übersprungen, Vorab-Releases nur mit Einstellung `update_pre`. Ergebnis wird 6 h in `settings` (`update_info`) zwischengespeichert.
+- Jedes Release braucht `manifest.json` (`app_version`, `fw_version`, SHA-256 und Größe von `getraenkekasse.zip` und `plopp-terminal-update.bin`); `release.yml` erzeugt sie. Download-URLs müssen mit `https://github.com/<repo>/releases/download/` beginnen, Hosts sind auf api.github.com/github.com beschränkt.
+- App-Update (`upd_install_app`): Sperre (flock) → Backup `vor-update` → Download (max. 30 MB) → SHA-256 → Entpacken in Arbeitsordner (`<db-Ordner>/update/`) → Pflichtdateien und Versionsprüfung → Dateien einzeln ersetzen mit Rückrollen bei Fehler. Erlaubt sind nur bekannte Endungen; `config.php`, `data/`, `update/` und der eigene Ton werden nie angefasst; Zip-Slip wird abgelehnt. Tests: `php tests/update_test.php` (läuft in CI).
+- Firmware: Admin gibt je Gerät frei (`terminal_devices.fw_want`, Schema 11), der Server lädt und prüft die Datei (Magic 0xE9, SHA-256). Der Abgleich liefert `fu:{v,s,n}`; das Terminal holt `terminal_api.php?a=fw` (Schlüssel im Header), schreibt per `Update`, vergleicht die SHA-256 vor `Update.end()` und startet neu. Fehler gehen als `&fe=<code>` an den Server (`fw_err`). Start nur im Leerlauf (keine offenen Striche, 20 s ohne Bedienung), nach Fehler 30 min Pause.
+- Das Setup-WLAN des Terminals schaltet sich ab, wenn es 10 Minuten im Heim-WLAN verbunden ist.
+
 ## Kopplung per Code (Terminal, seit 1.26.0)
 
 - Tabelle `terminal_pair(code_hash PK, device_id, expires)`. Der Code besteht aus 8 Zeichen eines Alphabets ohne `0/O/1/I` (Anzeige `XXXX-XXXX`), gespeichert wird nur der SHA-256, Gültigkeit 15 Minuten, einmal nutzbar.

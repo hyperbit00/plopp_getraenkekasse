@@ -5,14 +5,15 @@ declare(strict_types=1);
 
 function terminal_overview(): array {
     $pdo = db();
-    $dev = $pdo->query('SELECT id, name, active, created_at, last_seen, ip, fw, cfg, cfg_rev, applied_rev FROM terminal_devices ORDER BY name COLLATE NOCASE')->fetchAll();
+    $dev = $pdo->query('SELECT id, name, active, created_at, last_seen, ip, fw, cfg, cfg_rev, applied_rev, fw_want, fw_err FROM terminal_devices ORDER BY name COLLATE NOCASE')->fetchAll();
     $tok = $pdo->query('SELECT n.uid, n.user_id, u.display_name AS name, n.created_at FROM nfc_tokens n JOIN users u ON u.id = n.user_id ORDER BY u.display_name COLLATE NOCASE, n.created_at')->fetchAll();
     return [
         'devices' => array_map(fn($d) => [
             'id' => (int)$d['id'], 'name' => $d['name'], 'active' => (int)$d['active'], 'created_at' => $d['created_at'], 'last_seen' => $d['last_seen'],
-            'online' => terminal_online($d['last_seen']), 'ip' => $d['ip'], 'fw' => $d['fw'],
+            'online' => terminal_online($d['last_seen']), 'ip' => $d['ip'], 'fw' => $d['fw'], 'fw_want' => $d['fw_want'], 'fw_err' => $d['fw_err'],
             'cfg' => terminal_cfg_decode($d['cfg']), 'pending' => (int)$d['cfg_rev'] !== (int)$d['applied_rev'],
         ], $dev),
+        'fw_latest' => upd_status()['fw_latest'],
         'pin_set' => (string)setting('terminal_pin_hash', '') !== '',
         'tokens' => array_map(fn($t) => ['uid' => $t['uid'], 'user_id' => (int)$t['user_id'], 'name' => $t['name'], 'created_at' => $t['created_at']], $tok),
     ];
@@ -232,4 +233,22 @@ function terminal_pair_redeem(string $code): array {
     $pdo->prepare('DELETE FROM terminal_pair WHERE device_id = ?')->execute([$r['device_id']]);
     audit(null, 'terminal_paired', (int)$r['device_id'], $r['name']);
     return ['name' => $r['name'], 'key' => $key];
+}
+
+/** Firmware-Update für ein Terminal freigeben: Server holt die Datei (geprüft), das Terminal installiert sie beim nächsten Abgleich. */
+function terminal_fw_install(int $id, int $by): string {
+    $pdo = db();
+    $st = $pdo->prepare('SELECT name, active FROM terminal_devices WHERE id = ?'); $st->execute([$id]);
+    $d = $st->fetch();
+    if (!$d) fail('Terminal nicht gefunden', 404);
+    if (!(int)$d['active']) fail('Gesperrte Terminals können nicht aktualisiert werden');
+    try { [$v] = upd_fw_prepare(); } catch (RuntimeException $e) { fail($e->getMessage(), 502); }
+    $pdo->prepare("UPDATE terminal_devices SET fw_want = ?, fw_err = '' WHERE id = ?")->execute([$v, $id]);
+    audit($by, 'terminal_fw_install', $id, $d['name'] . ' -> ' . $v);
+    return $v;
+}
+
+function terminal_fw_cancel(int $id, int $by): void {
+    db()->prepare("UPDATE terminal_devices SET fw_want = '', fw_err = '' WHERE id = ?")->execute([$id]);
+    audit($by, 'terminal_fw_cancel', $id, '');
 }

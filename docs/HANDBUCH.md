@@ -145,6 +145,18 @@ Einstellungen → Gefahrenbereich → „Bierliste zurücksetzen“ (kompletter 
 
 Kasse & Zahlungen → Person → „Altschuld buchen“ (Kassenwart/Admin). Tabelle `old_debts(member_id, booked_on, amount_cents, note, …, voided_*)`, nur als Eurobetrag, keine Striche. Saldo (`balance_cents`) = Striche + Altschuld − Zahlungen. `ledger_from()` rechnet Zahlungen zuerst auf die Altschuld an, dann FIFO auf die Striche; `old_open_cents` ist der noch offene Teil. Storno setzt `voided_at` (bleibt im Protokoll `old_debt_void`). Benutzer löschen geht erst bei Saldo 0, also nach Ausgleich oder Storno.
 
+## Updates (Server-Admin → Updates)
+
+Neue Versionen entstehen auf GitHub als **Release**. Die Getränkekasse prüft dort (alle 6 Stunden und auf Knopfdruck) und zeigt „Update verfügbar“. Es wird nie von selbst installiert.
+
+1. Menü → **Updates** → „Jetzt prüfen“.
+2. „Jetzt installieren“: Die Kasse legt eine Sicherung „vor-update“ an, lädt das Paket, prüft die SHA-256-Prüfsumme und ersetzt nur Programmdateien. `config.php`, Datenbank, Sicherungen und der eigene Ton (`assets/plopp-eigen.mp3`) bleiben unberührt. Bei einem Fehler wird der alte Stand wiederhergestellt.
+3. Seite neu laden.
+
+**Terminal-Firmware:** Unter Plopp-Terminal beim Gerät „Firmware installieren“ wählen. Das Terminal holt die geprüfte Firmware von der Kasse, sobald niemand bedient und keine Striche offen sind, prüft sie und startet neu. Schlägt es fehl, bleibt die alte Firmware aktiv; der Grund steht beim Gerät.
+
+Voraussetzungen: Das GitHub-Repository ist öffentlich, der Webspace darf per HTTPS nach github.com. Die erste Update-fähige Version (App 1.27.0, Firmware 2.0.0-pre2) muss einmal von Hand hochgeladen bzw. per USB geflasht werden.
+
 ## Plopp-Terminal einrichten (Kurzfassung)
 
 Das Terminal (ESP32 mit Touchdisplay und NFC-Leser) wird mit der Getränkekasse **per Code gekoppelt**; ein Geräteschlüssel muss nie von Hand kopiert werden.

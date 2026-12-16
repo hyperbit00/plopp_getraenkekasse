@@ -4,6 +4,7 @@
 declare(strict_types=1);
 require __DIR__ . '/lib/core.php';
 require __DIR__ . '/lib/booking.php';
+require __DIR__ . '/lib/update.php';
 require __DIR__ . '/lib/terminal.php';
 
 header('X-Content-Type-Options: nosniff');
@@ -30,12 +31,21 @@ $devUid = (int)$dev['user_id'];
 $ip = (string)($_GET['ip'] ?? ''); $ip = filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '';
 $fwv = substr(preg_replace('/[^A-Za-z0-9._-]/', '', (string)($_GET['fw'] ?? '')), 0, 16);
 $rev = (int)($_GET['r'] ?? -1);
+$fwErr = substr(preg_replace('/[^A-Za-z0-9._ -]/', '', (string)($_GET['fe'] ?? '')), 0, 40);   // Fehlergrund eines gescheiterten Firmware-Updates
 $pdo->prepare('UPDATE terminal_devices SET last_seen=?, ip=CASE WHEN ?<>\'\' THEN ? ELSE ip END, fw=CASE WHEN ?<>\'\' THEN ? ELSE fw END, applied_rev=CASE WHEN ?>=0 THEN ? ELSE applied_rev END WHERE id=?')
     ->execute([now(), $ip, $ip, $fwv, $fwv, $rev, $rev, $dev['id']]);
+// Firmware-Update: Ziel erreicht -> Freigabe löschen; Fehler -> merken (Anzeige in der Verwaltung)
+if ((string)$dev['fw_want'] !== '') {
+    if ($fwv !== '' && $fwv === (string)$dev['fw_want']) { $pdo->prepare("UPDATE terminal_devices SET fw_want = '', fw_err = '' WHERE id = ?")->execute([$dev['id']]); $dev['fw_want'] = ''; }
+    elseif ($fwErr !== '') $pdo->prepare('UPDATE terminal_devices SET fw_err = ? WHERE id = ?')->execute([$fwErr, $dev['id']]);
+}
 // Gewünschte Einstellungen: nur mitschicken, wenn das Terminal einen anderen Stand hat
 function t_cfg(array $dev, int $rev): array {
     // q = Plopp-Link für den QR-Code auf dem Startbildschirm (Einstellung "Plopp-Link"), geht bei jedem Abgleich mit
     $o = ['q' => (string)setting('plopp_url', '')];
+    // fu = freigegebenes Firmware-Update {v: Version, s: SHA-256, n: Größe}; das Terminal lädt es über ?a=fw
+    $want = (string)$dev['fw_want'];
+    if ($want !== '' && is_file(upd_fw_path($want))) $o['fu'] = ['v' => $want, 's' => upd_sha_file(upd_fw_path($want)), 'n' => (int)filesize(upd_fw_path($want))];
     if ((int)$dev['cfg_rev'] !== 0 && $rev !== (int)$dev['cfg_rev']) $o['c'] = ['rev' => (int)$dev['cfg_rev']] + terminal_cfg_decode((string)$dev['cfg']);
     return $o;
 }
@@ -80,6 +90,17 @@ case 'sync': {
     $h = substr(hash('sha256', json_encode($data, JSON_UNESCAPED_UNICODE)), 0, 16);
     if (($_GET['h'] ?? '') === $h) out(['nc' => 1, 'n' => time()] + t_cfg($dev, $rev));
     out(['h' => $h, 'n' => time()] + t_cfg($dev, $rev) + $data);
+}
+case 'fw': { // Firmware-Datei für ein freigegebenes Update (Binärdaten)
+    $want = (string)$dev['fw_want'];
+    if ($want === '' || !upd_valid_version($want) || !is_file(upd_fw_path($want))) fail('Kein Update freigegeben', 404);
+    $file = upd_fw_path($want);
+    @set_time_limit(120);
+    header('Content-Type: application/octet-stream');
+    header('Content-Length: ' . filesize($file));
+    header('Cache-Control: no-store');
+    readfile($file);
+    exit;
 }
 case 'book': { // {b:[{c:Client-ID,u:Nutzer,a:Alter in s,s:Quelle}]} -> {r:[[c,"ok|dup|err",offene,freibier]]}
     if ($method !== 'POST') fail('POST nötig', 405);

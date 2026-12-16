@@ -19,6 +19,10 @@ return [
     // Aufrufe über eine Plopp-Subdomain werden hierhin umgeleitet. Leer lassen = keine Umleitung.
     'canonical_url' => '',
 
+    // Quelle für Updates (GitHub-Repository mit veröffentlichten Releases). Leer = Standard des Projekts.
+    // Auch im Admin-Menü unter Updates änderbar.
+    'update_repo' => '',
+
     // Startwerte (können später im Admin-Menü geändert werden)
     'default_app_name' => 'Getränkekasse',
     'default_plopp_url' => '',

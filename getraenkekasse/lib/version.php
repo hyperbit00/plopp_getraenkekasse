@@ -5,7 +5,7 @@
 //   MAJOR = tiefgreifende Änderung/Umbau, MINOR = neue Funktion, PATCH = Fehlerbehebung/kleine Verbesserung.
 declare(strict_types=1);
 
-const APP_VERSION = '1.28.1';
+const APP_VERSION = '1.28.2';
 const APP_DATE = '2026-12-16';
 
 /**
@@ -14,6 +14,9 @@ const APP_DATE = '2026-12-16';
  */
 function app_changelog(): array {
     return [
+        ['version' => '1.28.2', 'date' => '2026-12-16', 'items' => [
+            ['fix', 'admin', 'Terminal-Firmware 2.0.0-pre4: Bei langem Abgleich-Abstand (z. B. 15 Sekunden) zeigte das Terminal zwischendurch „OFFLINE“, weil die Verbindung zum Server inzwischen geschlossen war. Es verbindet jetzt neu und wiederholt einmal.'],
+        ]],
         ['version' => '1.28.1', 'date' => '2026-12-16', 'items' => [
             ['besser', 'admin', 'Die technischen Konten der Plopp-Terminals stehen nicht mehr in der Benutzerverwaltung. Wird ein Terminal gelöscht, verschwindet auch sein Konto (die Historie behält den Namen).'],
         ]],

@@ -30,7 +30,7 @@
 
 #include "config.h"
 #undef FW_VERSION                 // Version gehört zur Firmware, nicht zur (eigenen) config.h
-#define FW_VERSION "2.0.0-pre3"
+#define FW_VERSION "2.0.0-pre4"
 #if __has_include("plopp_sample_eigen.h")
 #include "plopp_sample_eigen.h"   // eigener Ton (nicht im Git), siehe terminal/tools/make_sample.py
 #else
@@ -564,19 +564,29 @@ static bool apiCall(const String& path, const String* body, String& resp, int& c
   struct Rel { ~Rel() { xSemaphoreGive(g_apiMx); } } rel;
   String url = g_cfg.api + path;
   WiFiClient& cl = url.startsWith("https") ? (WiFiClient&)g_sc : g_pc;
-  if (!g_http.begin(cl, url)) { code = -1; g_online = false; return false; }
-  g_http.setReuse(true);
-  g_http.setConnectTimeout(2500);
-  g_http.setTimeout(4000);
-  g_http.addHeader("X-Terminal-Key", g_cfg.key);
-  if (body) {
-    g_http.addHeader("Content-Type", "application/json");
-    code = g_http.POST(*body);
-  } else {
-    code = g_http.GET();
+  // Der Server schließt ruhende Verbindungen nach wenigen Sekunden. Bei langem Abgleich-Abstand wäre die alte Verbindung
+  // tot und die Anfrage scheiterte ("OFFLINE" im Display, obwohl alles läuft): deshalb nach einer Pause frisch verbinden,
+  // und ein Fehlschlag auf einer wiederverwendeten Verbindung wird einmal mit neuer Verbindung wiederholt.
+  static uint32_t lastApi = 0;
+  const bool stale = (millis() - lastApi > 4000);
+  for (int att = 0; att < 2; att++) {
+    if (att == 1 || stale) { g_http.end(); cl.stop(); }
+    if (!g_http.begin(cl, url)) { code = -1; g_online = false; return false; }
+    g_http.setReuse(true);
+    g_http.setConnectTimeout(2500);
+    g_http.setTimeout(4000);
+    g_http.addHeader("X-Terminal-Key", g_cfg.key);
+    if (body) {
+      g_http.addHeader("Content-Type", "application/json");
+      code = g_http.POST(*body);
+    } else {
+      code = g_http.GET();
+    }
+    if (code > 0) resp = g_http.getString();
+    g_http.end();
+    if (code > 0 || stale) break;   // bei frischer Verbindung nicht noch einmal versuchen
   }
-  if (code > 0) resp = g_http.getString();
-  g_http.end();
+  if (code > 0) lastApi = millis();
   g_authErr = (code == 401);
   g_online = (code == 200);
   return code == 200;

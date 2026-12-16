@@ -736,7 +736,10 @@ async function adminTerminal() {
         h('span', { class: d.online ? 'ok small' : 'mute small' }, d.online ? '● online' : '○ offline'),
         h('span', { class: 'grow' }),
         h('button', { class: 'btn sec sm', onclick: () => guard(async () => { if (d.active && !confirm('Terminal „' + d.name + '“ sperren? Es kann dann nichts mehr buchen.')) return; await api('terminal_toggle', { id: d.id, active: d.active ? 0 : 1 }); refresh(); }) }, d.active ? 'Sperren' : 'Aktivieren')),
-      h('div', { class: 'btns', style: 'margin-top:6px' }, h('button', { class: 'btn sec sm', disabled: !d.active, onclick: () => guard(async () => {
+      h('div', { class: 'btns', style: 'margin-top:6px' }, h('button', { class: 'btn sec sm', onclick: () => guard(async () => {
+        if (!confirm('Terminal „' + d.name + '“ aus der Verwaltung löschen? Bereits gebuchte Striche bleiben erhalten. Das Gerät selbst kann sich danach nicht mehr melden.')) return;
+        const r = await api('terminal_delete', { id: d.id }); toast('Terminal gelöscht'); refresh(r);
+      }) }, '🗑 Löschen'), h('button', { class: 'btn sec sm', disabled: !d.active, onclick: () => guard(async () => {
         if (!confirm('Neuen Kopplungscode für „' + d.name + '“ erzeugen? Nach dem Koppeln wird der bisherige Geräteschlüssel dieses Terminals ungültig.')) return;
         const r = await api('terminal_pair_code', { id: d.id }); newKey = r.pair; refresh(r);
       }) }, '🔗 Neu koppeln (Code)')),

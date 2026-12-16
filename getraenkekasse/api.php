@@ -955,6 +955,11 @@ case 'terminal_test':
     tx(fn() => terminal_test_sound(int_in($in, 'id'), $in, $uid));
     out(['ok' => true] + terminal_overview());
 
+case 'terminal_delete':
+    need_admin();
+    tx(fn() => terminal_delete(int_in($in, 'id'), $uid));
+    out(['ok' => true] + terminal_overview());
+
 case 'terminal_toggle':
     need_admin();
     tx(fn() => terminal_set_active(int_in($in, 'id'), !empty($in['active']), $uid));

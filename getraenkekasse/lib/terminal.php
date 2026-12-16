@@ -27,9 +27,14 @@ function terminal_add(string $name, int $by): string {
     if ($st->fetchColumn()) fail('Dieser Gerätename ist schon vergeben');
     $key = bin2hex(random_bytes(16));
     // Dienstkonto: deaktiviert, kein Mitglied – erscheint in der Historie als "Plopp-Terminal <Name>"
-    $pdo->prepare('INSERT INTO users(username,display_name,pw_hash,role,is_member,active,created_at) VALUES(?,?,?,?,0,0,?)')
-        ->execute(['terminal-' . strtolower($name), 'Plopp-Terminal ' . $name, pw_hash(bin2hex(random_bytes(24))), 'user', now()]);
-    $uid = (int)$pdo->lastInsertId();
+    // (das eines früher gelöschten Terminals gleichen Namens wird wiederverwendet, damit die Historie erhalten bleibt)
+    $ex = $pdo->prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE'); $ex->execute(['terminal-' . strtolower($name)]);
+    $uid = (int)$ex->fetchColumn();
+    if (!$uid) {
+        $pdo->prepare('INSERT INTO users(username,display_name,pw_hash,role,is_member,active,created_at) VALUES(?,?,?,?,0,0,?)')
+            ->execute(['terminal-' . strtolower($name), 'Plopp-Terminal ' . $name, pw_hash(bin2hex(random_bytes(24))), 'user', now()]);
+        $uid = (int)$pdo->lastInsertId();
+    }
     $pdo->prepare('INSERT INTO terminal_devices(name,key_hash,user_id,created_at) VALUES(?,?,?,?)')->execute([$name, hash('sha256', $key), $uid, now()]);
     audit($by, 'terminal_add', $uid, $name);
     return $key;
@@ -99,6 +104,19 @@ function terminal_test_sound(int $id, array $in, int $by): void {
     $c['tst'] = $c['tst'] + 1; $c['tt'] = $type; $c['tv'] = $vol; $c['tk'] = $kind;
     db()->prepare('UPDATE terminal_devices SET cfg = ?, cfg_rev = cfg_rev + 1 WHERE id = ?')->execute([json_encode($c), $id]);
     audit($by, 'terminal_test', $id, $d['name'] . " type=$type vol=$vol kind=$kind");
+}
+
+/** Terminal aus der Verwaltung entfernen. Das Dienstkonto bleibt (inaktiv), damit bereits gebuchte Striche ihre Herkunft behalten. */
+function terminal_delete(int $id, int $by): void {
+    $pdo = db();
+    $st = $pdo->prepare('SELECT name, last_seen, active FROM terminal_devices WHERE id = ?'); $st->execute([$id]);
+    $d = $st->fetch();
+    if (!$d) fail('Gerät nicht gefunden', 404);
+    if ((int)$d['active'] && terminal_online($d['last_seen'])) fail('Dieses Terminal ist online. Bitte zuerst sperren, dann löschen.');
+    $pdo->prepare('DELETE FROM terminal_pair WHERE device_id = ?')->execute([$id]);
+    $pdo->prepare('DELETE FROM terminal_auth WHERE device_id = ?')->execute([$id]);
+    $pdo->prepare('DELETE FROM terminal_devices WHERE id = ?')->execute([$id]);
+    audit($by, 'terminal_delete', $id, $d['name']);
 }
 
 function terminal_set_active(int $id, bool $on, int $by): void {

@@ -5,7 +5,7 @@
 //   MAJOR = tiefgreifende Änderung/Umbau, MINOR = neue Funktion, PATCH = Fehlerbehebung/kleine Verbesserung.
 declare(strict_types=1);
 
-const APP_VERSION = '1.26.0';
+const APP_VERSION = '1.26.1';
 const APP_DATE = '2026-12-16';
 
 /**
@@ -14,6 +14,9 @@ const APP_DATE = '2026-12-16';
  */
 function app_changelog(): array {
     return [
+        ['version' => '1.26.1', 'date' => '2026-12-16', 'items' => [
+            ['neu', 'admin', 'Plopp-Terminal: nicht mehr benötigte Terminals lassen sich löschen (Striche bleiben erhalten).'],
+        ]],
         ['version' => '1.26.0', 'date' => '2026-12-16', 'items' => [
             ['neu', 'admin', 'Plopp-Terminal: Kopplung per Code. Beim Anlegen oder über „Neu koppeln“ erscheint ein 15 Minuten gültiger Code, den man am Terminal eingibt; der Geräteschlüssel wird dabei automatisch erzeugt.'],
             ['besser', 'admin', 'Die App läuft auch ohne eigene config.php mit Standardwerten.'],

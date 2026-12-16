@@ -43,7 +43,7 @@ if ($a === 'login' && $method === 'POST') {
     if (login_blocked($username, (bool)$strict)) fail('Zu viele Fehlversuche. Bitte später erneut versuchen.', 429);
     // Auch bei unbekanntem Benutzer hashen, um Timing-Unterschiede zu verringern
     $ok = $u ? password_verify($pw, $u['pw_hash']) : password_verify($pw, '$2y$10$usesomesillystringforsalt$');
-    if (!$u || !$ok || !(int)$u['active']) {
+    if (!$u || !$ok || !(int)$u['active'] || (int)$u['test_user']) { // Testbenutzer haben keinen Login
         login_failed($username);
         fail('Zugangsdaten falsch' . ($u && $ok && !(int)$u['active'] ? ' (Benutzer deaktiviert)' : ''), 401);
     }
@@ -128,6 +128,7 @@ const HINT_ASK = 'Bitte einen Admin oder Kassenwart fragen.';
 function need_kw(): void { global $KW; if (!$KW) fail('Keine Berechtigung', 403, 'forbidden'); }
 function need_um(): void { global $UM; if (!$UM) fail('Keine Berechtigung', 403, 'forbidden'); }
 function need_admin(): void { global $ADMIN; if (!$ADMIN) fail('Nur für Server-Admins', 403, 'forbidden'); }
+function no_test_user(PDO $pdo, int $id): void { $t = $pdo->prepare('SELECT test_user FROM users WHERE id=?'); $t->execute([$id]); if ((int)$t->fetchColumn() === 1) fail('Für den Testbenutzer gibt es keine Zahlungen oder Altschulden.'); }
 function int_in(array $in, string $k, int $def = 0): int { return isset($in[$k]) ? (int)$in[$k] : $def; }
 function euro_to_cents($v): int { // "1,50" | 1.5 | "1.50" -> 150
     $s = str_replace(',', '.', trim((string)$v));
@@ -197,7 +198,7 @@ case 'changelog': // Änderungsprotokoll, passend zur Rolle
 
 // ===== Mitglieder / Auswahl =====
 case 'members':
-    $rows = $pdo->query('SELECT id, display_name FROM users WHERE active=1 AND is_member=1 ORDER BY display_name COLLATE NOCASE')->fetchAll();
+    $rows = $pdo->query('SELECT id, display_name FROM users WHERE active=1 AND is_member=1 AND (test_user=0 OR test_web=1) ORDER BY display_name COLLATE NOCASE')->fetchAll();
     out(['ok' => true, 'members' => $rows]);
 
 // ===== Strich machen =====
@@ -211,13 +212,14 @@ case 'entry_add':
     if ($date > today()) fail('Datum liegt in der Zukunft');
     if ($date < date('Y-m-d', strtotime('-3 years'))) fail('Datum liegt zu weit in der Vergangenheit');
     $noFree = !empty($in['no_free']); // bewusst bezahlen, obwohl Freibier da ist (Freibier bleibt für andere übrig)
-    $res = tx(fn() => entry_create($pdo, $member, $drink, $qty, $date, $cid, $uid, $noFree)); // Logik (inkl. Freibier) in lib/booking.php
+    $res = tx(fn() => entry_create($pdo, $member, $drink, $qty, $date, $cid, $uid, $noFree, 'web')); // Logik (inkl. Freibier) in lib/booking.php
     $l = member_ledger($member);
     out(['ok' => true, 'id' => $res['id'], 'ids' => $res['ids'], 'duplicate' => $res['dup'], 'free_used' => $res['free'], 'free' => free_get(),
          'member_open_strokes' => $l['open_strokes'], 'member_open_cents' => $l['balance_cents']]);
 
 case 'entry_void':
     $id = int_in($in, 'id');
+    if ($id < 0) out(['ok' => true]); // simulierter Strich eines Testbenutzers: es gibt nichts zurückzunehmen
     $reason = mb_substr(trim((string)($in['reason'] ?? '')), 0, 200);
     tx(function () use ($pdo, $id, $me, $uid, $reason) {
         $st = $pdo->prepare('SELECT * FROM entries WHERE id=?'); $st->execute([$id]);
@@ -265,6 +267,7 @@ case 'overview':
 case 'payment_add':
     need_kw();
     $member = int_in($in, 'member_id');
+    no_test_user($pdo, $member);
     $date = (string)($in['date'] ?? today());
     $cents = euro_to_cents($in['amount'] ?? 0);
     $strokes = isset($in['strokes']) && $in['strokes'] !== '' && $in['strokes'] !== null ? max(0, (int)$in['strokes']) : null;
@@ -286,6 +289,7 @@ case 'payment_add':
 case 'old_debt_add': // Altschuld buchen (z. B. aus einer früheren Kasse): Eurobetrag + Notiz, zählt als offener Betrag
     need_kw();
     $member = int_in($in, 'member_id');
+    no_test_user($pdo, $member);
     $date = (string)($in['date'] ?? today());
     $cents = euro_to_cents($in['amount'] ?? 0);
     $note = mb_substr(trim((string)($in['note'] ?? '')), 0, 200);
@@ -544,7 +548,7 @@ case 'export': // CSV-Download (GET)
 // ===== Benutzerverwaltung =====
 case 'users_list':
     need_um(); // Benutzerverwalter, Kassenwart, Admin
-    $rows = $pdo->query("SELECT id,username,display_name,role,is_member,no_charge,must_change_pw,can_change_pw,active,created_at,last_login,login_method,(SELECT COUNT(*) FROM passkeys p WHERE p.user_id=users.id) passkeys,(SELECT COUNT(*) FROM user_requests r WHERE r.target_id=users.id AND r.status='pending') pending_delete FROM users WHERE deleted_at IS NULL ORDER BY active DESC, display_name COLLATE NOCASE")->fetchAll();
+    $rows = $pdo->query("SELECT id,username,display_name,role,is_member,no_charge,test_user,test_terminal,test_web,must_change_pw,can_change_pw,active,created_at,last_login,login_method,(SELECT COUNT(*) FROM passkeys p WHERE p.user_id=users.id) passkeys,(SELECT COUNT(*) FROM user_requests r WHERE r.target_id=users.id AND r.status='pending') pending_delete FROM users WHERE deleted_at IS NULL ORDER BY active DESC, display_name COLLATE NOCASE")->fetchAll();
     if ($KW) { $bal = []; foreach (all_balances() as $b) $bal[$b['id']] = $b['open_cents']; foreach ($rows as &$r) $r['open_cents'] = (int)($bal[$r['id']] ?? 0); unset($r); } // Kassenwart/Admin: für „Benutzer löschen“
     out(['ok' => true, 'users' => $rows]);
 
@@ -560,6 +564,10 @@ case 'user_save':
     $active = array_key_exists('active', $in) ? (!empty($in['active']) ? 1 : 0) : 1;
     $pw = (string)($in['password'] ?? '');
     $noCharge = !empty($in['no_charge']) ? 1 : 0;   // Gast/Kostenstelle: Kasse übernimmt die Striche (nur Kassenwart/Admin)
+    $testUser = ($KW && !empty($in['test_user'])) ? 1 : 0;   // Testbenutzer (Debug), nur Kassenwart/Admin
+    $testTerm = array_key_exists('test_terminal', $in) ? (!empty($in['test_terminal']) ? 1 : 0) : 1;
+    $testWeb = array_key_exists('test_web', $in) ? (!empty($in['test_web']) ? 1 : 0) : 1;
+    if ($testUser) { $noCharge = 0; $isMember = 1; $role = 'user'; if ($pw === '') $pw = bin2hex(random_bytes(12)); }   // ohne Login, kein Gast, immer Mitglied
     if (!preg_match('/^[\p{L}\p{N}._-]{2,32}$/u', $username)) fail('Benutzername: 2–32 Zeichen (Buchstaben, Zahlen, . _ -)');
     if ($dn === '') $dn = $username;
     if (!$ADMIN) {
@@ -574,7 +582,7 @@ case 'user_save':
             $active = 1;
         }
     }
-    tx(function () use ($pdo, $id, $username, $dn, $role, $isMember, $must, $canChange, $active, $pw, $uid, $noCharge, $KW) {
+    tx(function () use ($pdo, $id, $username, $dn, $role, $isMember, $must, $canChange, $active, $pw, $uid, $noCharge, $KW, $testUser, $testTerm, $testWeb) {
         $dupe = $pdo->prepare('SELECT id FROM users WHERE username=? COLLATE NOCASE AND id<>?'); $dupe->execute([$username, $id]);
         if ($dupe->fetchColumn()) fail('Benutzername ist bereits vergeben');
         if ($id) {
@@ -586,6 +594,12 @@ case 'user_save':
                 $pdo->prepare('UPDATE users SET no_charge=? WHERE id=?')->execute([$noCharge, $id]);
                 audit($uid, 'user_no_charge', $id, 'Kasse übernimmt: ' . ($noCharge ? 'ja' : 'nein'));
             }
+            if ($KW && ((int)$o['test_user'] !== $testUser || (int)$o['test_terminal'] !== $testTerm || (int)$o['test_web'] !== $testWeb)) {
+                if ($testUser && !(int)$o['test_user'] && (int)$pdo->query('SELECT COUNT(*) FROM entries WHERE member_id=' . (int)$id)->fetchColumn() > 0) fail('Dieser Benutzer hat schon Striche und kann kein Testbenutzer werden.');
+                $pdo->prepare('UPDATE users SET test_user=?, test_terminal=?, test_web=? WHERE id=?')->execute([$testUser, $testTerm, $testWeb, $id]);
+                if ($testUser) { $pdo->prepare('UPDATE users SET no_charge=0, is_member=1 WHERE id=?')->execute([$id]); $pdo->prepare('DELETE FROM sessions WHERE user_id=?')->execute([$id]); }
+                audit($uid, 'user_test', $id, "Testbenutzer: $testUser Terminal: $testTerm App: $testWeb");
+            }
             if ($pw !== '') {
                 if (strlen($pw) < 6) fail('Passwort: mindestens 6 Zeichen');
                 $pdo->prepare("UPDATE users SET pw_hash=?, login_method='password' WHERE id=?")->execute([pw_hash($pw), $id]);
@@ -595,8 +609,8 @@ case 'user_save':
             audit($uid, 'user_update', $id, "role={$o['role']}->$role active={$o['active']}->$active");
         } else {
             if (strlen($pw) < 6) fail('Passwort: mindestens 6 Zeichen');
-            $pdo->prepare('INSERT INTO users(username,display_name,pw_hash,role,is_member,must_change_pw,can_change_pw,active,no_charge,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
-                ->execute([$username, $dn, pw_hash($pw), $role, $isMember, $must, $canChange, $active, $KW ? $noCharge : 0, now()]);
+            $pdo->prepare('INSERT INTO users(username,display_name,pw_hash,role,is_member,must_change_pw,can_change_pw,active,no_charge,test_user,test_terminal,test_web,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
+                ->execute([$username, $dn, pw_hash($pw), $role, $isMember, $must, $canChange, $active, $KW ? $noCharge : 0, $KW ? $testUser : 0, $testTerm, $testWeb, now()]);
             audit($uid, 'user_create', (int)$pdo->lastInsertId(), "$username role=$role");
         }
         // Es muss immer mindestens ein aktiver Admin existieren

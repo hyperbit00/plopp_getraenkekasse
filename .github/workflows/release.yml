@@ -51,6 +51,7 @@ jobs:
         run: |
           find getraenkekasse -name '*.php' -print0 | xargs -0 -n1 php -l | grep -v '^No syntax errors' || true
           php tests/update_test.php
+          php tests/testuser_test.php
 
       - uses: actions/setup-python@v5
         if: steps.t.outputs.skip != 'true'

@@ -12,14 +12,18 @@ function bk_tx(callable $fn) {
 }
 
 /** Strich buchen. Freibier: nur für heutige Striche und bezahlpflichtige Getränke, Bestand wird in derselben Transaktion reduziert. */
-function entry_create(PDO $pdo, int $member, int $drink, int $qty, string $date, string $cid, int $createdBy, bool $noFree = false): array {
+function entry_create(PDO $pdo, int $member, int $drink, int $qty, string $date, string $cid, int $createdBy, bool $noFree = false, string $channel = 'web'): array {
     if ($cid !== '') { // bereits verarbeitet? (Doppelklick, Wiederholung bei schlechtem Netz)
         $st = $pdo->prepare('SELECT id,free FROM entries WHERE client_id=?'); $st->execute([$cid]);
         if ($x = $st->fetch()) return ['id' => (int)$x['id'], 'ids' => [(int)$x['id']], 'free' => (int)$x['free'] === 1 ? 1 : 0, 'dup' => true];
     }
-    $m = $pdo->prepare('SELECT id, no_charge FROM users WHERE id=? AND active=1 AND is_member=1'); $m->execute([$member]);
+    $m = $pdo->prepare('SELECT id, no_charge, test_user, test_terminal, test_web FROM users WHERE id=? AND active=1 AND is_member=1'); $m->execute([$member]);
     $mr = $m->fetch();
     if (!$mr) fail('Mitglied nicht gefunden oder deaktiviert');
+    if ((int)$mr['test_user'] === 1) { // Testbenutzer: Ablauf wie echt, aber nichts wird gespeichert (kein Strich, kein Bestand, kein Freibier)
+        if (!(int)$mr[$channel === 'terminal' ? 'test_terminal' : 'test_web']) fail('Der Testbenutzer ist für diesen Weg abgeschaltet');
+        return ['id' => -1, 'ids' => [-1], 'free' => 0, 'dup' => false, 'test' => true];
+    }
     $noCharge = (int)$mr['no_charge'] === 1;   // Gast/Kostenstelle: nicht Freibier, sondern die Kasse übernimmt den Rest
     if ($drink <= 0) { $drink = (int)$pdo->query('SELECT id FROM drinks WHERE active=1 ORDER BY sort,id LIMIT 1')->fetchColumn(); }
     $d = $pdo->prepare('SELECT id, price_cents FROM drinks WHERE id=? AND active=1'); $d->execute([$drink]);

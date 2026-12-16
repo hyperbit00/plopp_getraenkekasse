@@ -343,7 +343,7 @@ async function adminUsers() {
     const canEdit = u => isAdmin() || (isKW() && ['user', 'verwalter'].includes(u.role));
     box.replaceChildren(h('div', { class: 'list' }, users.filter(u => norm(u.display_name + ' ' + u.username).includes(q)).map(u => h('button', { class: 'item', style: (isKW() && !canEdit(u)) ? 'opacity:.6' : '', onclick: () => { if (!isUM()) return; if (!isKW()) return userActions(u); if (!canEdit(u)) { toast('Admins und Kassenwarte kann nur ein Server-Admin ändern'); return; } editUser(u); } },
       h('span', { class: 'av sm' }, initials(u.display_name)),
-      h('div', { class: 'grow' }, u.display_name, u.role !== 'user' ? h('span', { class: 'tag' }, ROLE[u.role]) : null, !u.active ? h('span', { class: 'tag off' }, 'deaktiviert') : null, u.pending_delete ? h('span', { class: 'tag by' }, 'Löschantrag offen') : null, !u.is_member ? h('span', { class: 'tag' }, 'kein Mitglied') : null, +u.no_charge ? h('span', { class: 'tag by' }, 'Kasse zahlt') : null, u.login_method && u.login_method !== 'password' ? h('span', { class: 'tag' }, METHODS[u.login_method]) : null,
+      h('div', { class: 'grow' }, u.display_name, u.role !== 'user' ? h('span', { class: 'tag' }, ROLE[u.role]) : null, !u.active ? h('span', { class: 'tag off' }, 'deaktiviert') : null, u.pending_delete ? h('span', { class: 'tag by' }, 'Löschantrag offen') : null, !u.is_member ? h('span', { class: 'tag' }, 'kein Mitglied') : null, +u.no_charge ? h('span', { class: 'tag by' }, 'Kasse zahlt') : null, +u.test_user ? h('span', { class: 'tag by' }, 'Testbenutzer') : null, u.login_method && u.login_method !== 'password' ? h('span', { class: 'tag' }, METHODS[u.login_method]) : null,
         h('div', { class: 'mute small' }, '@' + u.username + (u.last_login ? ' · zuletzt ' + dDE(u.last_login.slice(0, 10)) : ' · noch nie angemeldet'))),
       h('span', { class: 'mute' }, '›')))));
   }
@@ -411,16 +411,22 @@ async function adminUsers() {
     const [nochg, nochgL] = cb(!u.can_change_pw, 'Benutzer kann Benutzername/Passwort/PIN/Muster nicht ändern');
     const [off, offL] = cb(!u.active, 'Benutzer deaktiviert (kein Login)');
     const [nocharge, nochargeL] = cb(+u.no_charge, 'Gast / Kostenstelle: bekommt keine Rechnung, die Kasse übernimmt die Striche');
+    const [tst, tstL] = cb(+u.test_user, 'Testbenutzer (Debug): kein Login, bucht nur zum Ausprobieren');
+    const [tstT, tstTL] = cb(u.test_terminal === undefined ? 1 : +u.test_terminal, 'am Terminal und per Chip wählbar');
+    const [tstW, tstWL] = cb(u.test_web === undefined ? 1 : +u.test_web, 'in der App wählbar');
+    const tstBox = h('div', { style: 'margin:-2px 0 8px 28px' }, tstTL, tstWL, h('div', { class: 'mute small' }, 'Buchungen des Testbenutzers sehen aus wie echte (Plopp, Meldung, Rückgängig), werden aber nicht gespeichert: kein Strich, kein Bestand, kein Freibier, keine Rechnung. Zum Abschalten: oben „Benutzer deaktiviert“.'));
+    const showTst = () => { tstBox.style.display = tst.checked ? '' : 'none'; };
+    tst.addEventListener('change', showTst); showTst();
     const close = modal(isNew ? 'Neuer Benutzer' : 'Benutzer bearbeiten', h('div', {},
       h('label', { class: 'f' }, 'Benutzername (Login – kann der Benutzer selbst ändern)'), un, h('label', { class: 'f' }, 'Anzeigename in der Liste (nur Admin/Kassenwart können ihn ändern)'), dn,
       h('label', { class: 'f' }, isNew ? 'Startpasswort' : 'Neues Passwort setzen'), h('div', { class: 'row' }, h('div', { class: 'grow' }, pw), h('button', { class: 'btn sec', onclick: () => pw.value = genPassword() }, '🎲')),
       isKW() ? [h('label', { class: 'f' }, 'Rolle'), role, h('div', { class: 'mute small' }, isAdmin() ? 'Ohne Rolle = normaler Benutzer. Benutzerverwalter dürfen Benutzer anlegen, Passwörter normaler Benutzer zurücksetzen und Löschungen beantragen. Kassenwart verwaltet zusätzlich Preis, Zahlungen und Abrechnung und entscheidet über Löschanträge. Server-Admin darf alles.' : 'Benutzerverwalter dürfen Benutzer anlegen, Passwörter zurücksetzen und Löschungen beantragen. Admin-/Kassenwart-Rollen vergibt nur der Server-Admin.')] : h('div', { class: 'mute small', style: 'margin-top:10px' }, 'Der neue Benutzer ist ein normaler Benutzer. Rollen vergeben Admin und Kassenwart.'),
-      memL, isKW() ? [nochargeL, h('div', { class: 'mute small', style: 'margin:-2px 0 8px 28px' }, 'Für Gäste und Ähnliches: Striche zählen für Bestand und Freibier, kosten die Person aber nichts. Der Wert steht unter Kasse → Einkauf & Bestand als „von der Kasse übernommen“. Gilt für neue Striche.')] : null, mustL, nochgL, isNew && !isKW() ? null : offL,
+      memL, isKW() ? [tstL, tstBox, nochargeL, h('div', { class: 'mute small', style: 'margin:-2px 0 8px 28px' }, 'Für Gäste und Ähnliches: Striche zählen für Bestand und Freibier, kosten die Person aber nichts. Der Wert steht unter Kasse → Einkauf & Bestand als „von der Kasse übernommen“. Gilt für neue Striche.')] : null, mustL, nochgL, isNew && !isKW() ? null : offL,
       isNew || !isKW() ? null : chipBox(u),
       isNew || u.id === S.me.id ? null : delBox(u, () => close()),
       h('div', { class: 'btns' }, h('button', { class: 'btn', onclick: () => guard(async () => {
-        await api('user_save', { id: u.id || 0, username: un.value.trim(), display_name: dn.value.trim(), password: pw.value, role: isKW() ? role.value : 'user', is_member: mem.checked ? 1 : 0, must_change_pw: must.checked ? 1 : 0, can_change_pw: nochg.checked ? 0 : 1, no_charge: isKW() && nocharge.checked ? 1 : 0, active: isNew && !isKW() ? 1 : (off.checked ? 0 : 1) });
-        close(); toast(isNew ? `Angelegt: ${un.value.trim()} / ${pw.value}` : 'Gespeichert', { ms: 15000 }); refresh();
+        await api('user_save', { id: u.id || 0, username: un.value.trim(), display_name: dn.value.trim(), password: pw.value, role: isKW() ? role.value : 'user', is_member: mem.checked ? 1 : 0, must_change_pw: must.checked ? 1 : 0, can_change_pw: nochg.checked ? 0 : 1, no_charge: isKW() && nocharge.checked && !tst.checked ? 1 : 0, test_user: isKW() && tst.checked ? 1 : 0, test_terminal: tstT.checked ? 1 : 0, test_web: tstW.checked ? 1 : 0, active: isNew && !isKW() ? 1 : (off.checked ? 0 : 1) });
+        close(); toast(isNew ? (tst.checked ? `Testbenutzer angelegt: ${un.value.trim()} (ohne Login)` : `Angelegt: ${un.value.trim()} / ${pw.value}`) : 'Gespeichert', { ms: 15000 }); refresh();
       }) }, 'Speichern'), h('button', { class: 'btn sec', onclick: () => close() }, 'Abbrechen'))));
   }
   await refresh();

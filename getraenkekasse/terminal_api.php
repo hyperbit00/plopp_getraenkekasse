@@ -64,8 +64,12 @@ function t_open_map(array $ids): array {
     return $o;
 }
 function t_member(PDO $pdo, int $id): ?array {
-    $s = $pdo->prepare('SELECT id, display_name, role FROM users WHERE id=? AND active=1 AND is_member=1 AND deleted_at IS NULL'); $s->execute([$id]);
+    $s = $pdo->prepare('SELECT id, display_name, role FROM users WHERE id=? AND active=1 AND is_member=1 AND deleted_at IS NULL AND (test_user=0 OR test_terminal=1)'); $s->execute([$id]);
     return $s->fetch() ?: null;
+}
+function t_is_test(PDO $pdo, int $id): bool { // Testbenutzer: Buchungen sind nur simuliert, Storno/Rückgängig sind dann immer "erfolgreich"
+    $s = $pdo->prepare('SELECT test_user FROM users WHERE id=?'); $s->execute([$id]);
+    return (int)$s->fetchColumn() === 1;
 }
 function t_by(PDO $pdo, int $by): string { // Wer hat am Terminal gehandelt? 0 = Admin-PIN
     if ($by <= 0) return 'Admin-PIN';
@@ -81,7 +85,7 @@ case 'sync': {
     foreach ($pdo->query('SELECT uid, user_id FROM nfc_tokens') as $r) $toks[(int)$r['user_id']][] = $r['uid'];
     $bal = []; foreach (all_balances() as $r) $bal[$r['id']] = $r['open_strokes'];
     $u = [];
-    foreach ($pdo->query('SELECT id, display_name, role FROM users WHERE active=1 AND is_member=1 AND deleted_at IS NULL ORDER BY display_name COLLATE NOCASE') as $r) {
+    foreach ($pdo->query('SELECT id, display_name, role FROM users WHERE active=1 AND is_member=1 AND deleted_at IS NULL AND (test_user=0 OR test_terminal=1) ORDER BY display_name COLLATE NOCASE') as $r) {
         $id = (int)$r['id'];
         $u[] = [$id, $r['display_name'], (int)($bal[$id] ?? 0), in_array($r['role'], ['kassenwart', 'admin'], true) ? 1 : 0, $toks[$id] ?? []];
     }
@@ -111,7 +115,7 @@ case 'book': { // {b:[{c:Client-ID,u:Nutzer,a:Alter in s,s:Quelle}]} -> {r:[[c,"
         $mid = (int)($it['u'] ?? 0); $age = max(0, min(86400 * 365, (int)($it['a'] ?? 0)));
         if ($cid === '' || !t_member($pdo, $mid)) { $res[] = [$cid, 'err', 0, 0]; continue; }
         $date = date('Y-m-d', time() - $age);
-        $r = bk_tx(fn() => entry_create($pdo, $mid, 0, 1, $date, $cid, $devUid, false));
+        $r = bk_tx(fn() => entry_create($pdo, $mid, 0, 1, $date, $cid, $devUid, false, 'terminal'));
         $users[$mid] = true;
         $res[] = [$cid, $r['dup'] ? 'dup' : 'ok', $mid, (int)$r['free']];
     }
@@ -124,6 +128,7 @@ case 'storno': { // letzten gültigen Strich des Mitglieds stornieren
     if ($method !== 'POST') fail('POST nötig', 405);
     $mid = (int)($in['u'] ?? 0); $by = t_by($pdo, (int)($in['by'] ?? 0));
     if (!t_member($pdo, $mid)) out(['ok' => 0, 'e' => 'unknown']);
+    if (t_is_test($pdo, $mid)) out(['ok' => 1, 'open' => 0, 'fl' => free_get()['left']]);
     $done = bk_tx(function () use ($pdo, $mid, $devUid, $by) {
         $s = $pdo->prepare('SELECT * FROM entries WHERE member_id=? AND voided_at IS NULL ORDER BY consumed_on DESC, id DESC LIMIT 1'); $s->execute([$mid]);
         $e = $s->fetch(); if (!$e) return false;
@@ -139,6 +144,7 @@ case 'undo': { // Fehlbuchung zurücknehmen: Strich dieses Terminals über die C
     $cid = substr(preg_replace('/[^A-Za-z0-9_-]/', '', (string)($in['c'] ?? '')), 0, 64);
     $mid = (int)($in['u'] ?? 0);
     if ($cid === '' || !t_member($pdo, $mid)) out(['ok' => 0, 'e' => 'none']);
+    if (t_is_test($pdo, $mid)) out(['ok' => 1, 'open' => 0, 'fl' => free_get()['left']]);
     $res = bk_tx(function () use ($pdo, $cid, $mid, $devUid) {
         $s = $pdo->prepare('SELECT * FROM entries WHERE member_id=? AND created_by=? AND voided_at IS NULL AND (client_id=? OR client_id=?)');
         $s->execute([$mid, $devUid, $cid, $cid . '-p']);

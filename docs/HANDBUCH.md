@@ -145,6 +145,10 @@ Einstellungen → Gefahrenbereich → „Bierliste zurücksetzen“ (kompletter 
 
 Kasse & Zahlungen → Person → „Altschuld buchen“ (Kassenwart/Admin). Tabelle `old_debts(member_id, booked_on, amount_cents, note, …, voided_*)`, nur als Eurobetrag, keine Striche. Saldo (`balance_cents`) = Striche + Altschuld − Zahlungen. `ledger_from()` rechnet Zahlungen zuerst auf die Altschuld an, dann FIFO auf die Striche; `old_open_cents` ist der noch offene Teil. Storno setzt `voided_at` (bleibt im Protokoll `old_debt_void`). Benutzer löschen geht erst bei Saldo 0, also nach Ausgleich oder Storno.
 
+## Testbenutzer (Debug)
+
+Zum Ausprobieren von Terminal, Chip und App, ohne die Kasse zu verfälschen: Benutzer anlegen oder bearbeiten (Kassenwart/Admin) und **Testbenutzer** ankreuzen. Er hat keinen Login. Seine Buchungen sehen aus wie echte (Plopp, Meldung, Rückgängig), werden aber **nicht gespeichert**: kein Strich, kein Bestand, kein Freibier, keine Rechnung, nicht in der Übersicht. Mit „am Terminal und per Chip wählbar“ und „in der App wählbar“ lässt sich jeder Weg einzeln abschalten; ganz abschalten geht mit „Benutzer deaktiviert“. Chips lassen sich ihm wie jedem Benutzer zuordnen. Ein Benutzer mit bereits gebuchten Strichen kann nicht zum Testbenutzer werden.
+
 ## Updates (Server-Admin → Updates)
 
 Neue Versionen entstehen auf GitHub als **Release**. Die Getränkekasse prüft dort (alle 6 Stunden und auf Knopfdruck) und zeigt „Update verfügbar“. Es wird nie von selbst installiert.

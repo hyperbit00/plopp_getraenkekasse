@@ -34,7 +34,7 @@ function db(): PDO {
     return $pdo;
 }
 
-const SCHEMA_VERSION = 11; // bei jeder Schema-Änderung (neue Tabelle/Spalte) um 1 erhöhen
+const SCHEMA_VERSION = 12; // bei jeder Schema-Änderung (neue Tabelle/Spalte) um 1 erhöhen
 function init_schema(PDO $pdo): void {
     // Schema nur prüfen, wenn es sich geändert hat (spart pro Anfrage ~15 Datenbankzugriffe)
     if ((int)$pdo->query('PRAGMA user_version')->fetchColumn() >= SCHEMA_VERSION) return;
@@ -202,6 +202,9 @@ function init_schema(PDO $pdo): void {
         if (!in_array($c, $tcols, true)) $pdo->exec("ALTER TABLE terminal_devices ADD COLUMN $c $def");
     // Gäste/Kostenstellen: Striche bezahlt die Kasse (entries.free = 2, Wert in cost_cents), users.no_charge markiert solche Benutzer
     if (!in_array('no_charge', $cols, true)) $pdo->exec('ALTER TABLE users ADD COLUMN no_charge INTEGER NOT NULL DEFAULT 0');
+    // Testbenutzer (Debug): kein Login, bucht nichts; je Weg (Terminal/Chip, App) einzeln abschaltbar
+    foreach (['test_user' => 0, 'test_terminal' => 1, 'test_web' => 1] as $c => $def)
+        if (!in_array($c, $cols, true)) $pdo->exec("ALTER TABLE users ADD COLUMN $c INTEGER NOT NULL DEFAULT $def");
     $ecols = array_column($pdo->query('PRAGMA table_info(entries)')->fetchAll(), 'name');
     if (!in_array('cost_cents', $ecols, true)) $pdo->exec('ALTER TABLE entries ADD COLUMN cost_cents INTEGER NOT NULL DEFAULT 0');
     $pcols = array_column($pdo->query('PRAGMA table_info(purchases)')->fetchAll(), 'name');
@@ -428,7 +431,7 @@ function ledger_from(array $entries, int $paid, int $old = 0): array {
 
 /** Übersicht für alle Mitglieder (aktive + inaktive mit offenem Saldo). */
 function all_balances(): array {
-    $users = db()->query('SELECT id, username, display_name, active, is_member FROM users WHERE is_member=1 OR id IN (SELECT member_id FROM entries) OR id IN (SELECT member_id FROM old_debts)')->fetchAll();
+    $users = db()->query('SELECT id, username, display_name, active, is_member FROM users WHERE test_user=0 AND (is_member=1 OR id IN (SELECT member_id FROM entries) OR id IN (SELECT member_id FROM old_debts))')->fetchAll();
     $entries = [];
     foreach (db()->query('SELECT member_id, qty, price_cents, consumed_on, id FROM entries WHERE voided_at IS NULL ORDER BY consumed_on, id') as $r) {
         $entries[$r['member_id']][] = $r;

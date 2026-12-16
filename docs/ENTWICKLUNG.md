@@ -65,6 +65,10 @@ Schema MAJOR.MINOR.PATCH (MAJOR = Umbau, MINOR = neue Funktion, PATCH = Fehlerbe
 
 **Hilfe in der App:** Texte in `assets/help.js` (Liste `HELP`, je Abschnitt Zielgruppe `alle`/`kw`/`admin`). Jeder sieht nur die Abschnitte seiner Rolle, es gibt eine Suche.
 
+## Testbenutzer (seit 1.28.0, Schema 12)
+
+`users.test_user/test_terminal/test_web`. `entry_create(..., $channel)` in `lib/booking.php` gibt für Testbenutzer ohne Schreiben `id = -1` zurück (oder lehnt ab, wenn der Weg abgeschaltet ist). Terminal-`storno`/`undo` melden für Testbenutzer immer Erfolg, `entry_void` mit `id < 0` ebenso. Testbenutzer sind aus `all_balances()` ausgeschlossen (Übersicht, Abrechnung, Exporte), Login ist gesperrt, Zahlungen/Altschulden werden abgelehnt. Test: `php tests/testuser_test.php` (läuft in CI).
+
 ## Update-System (seit 1.27.0, `lib/update.php`)
 
 - Quelle: GitHub-Releases von `update_repo` (Einstellung > `config.php` > Standard `hyperbit00/plopp_getraenkekasse`). Entwürfe werden übersprungen, Vorab-Releases nur mit Einstellung `update_pre`. Ergebnis wird 6 h in `settings` (`update_info`) zwischengespeichert.

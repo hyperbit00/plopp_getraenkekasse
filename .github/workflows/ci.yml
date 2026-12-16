@@ -19,7 +19,9 @@ jobs:
           find getraenkekasse -name '*.php' -print0 | xargs -0 -n1 php -l | grep -v '^No syntax errors' || true
           ! find getraenkekasse -name '*.php' -print0 | xargs -0 -n1 php -l 2>&1 | grep -q '^Parse error'
       - name: Update-Test
-        run: php tests/update_test.php
+        run: |
+          php tests/update_test.php
+          php tests/testuser_test.php
 
   firmware:
     name: Firmware kompilieren

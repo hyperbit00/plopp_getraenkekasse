@@ -5,7 +5,7 @@
 //   MAJOR = tiefgreifende Änderung/Umbau, MINOR = neue Funktion, PATCH = Fehlerbehebung/kleine Verbesserung.
 declare(strict_types=1);
 
-const APP_VERSION = '1.27.2';
+const APP_VERSION = '1.28.0';
 const APP_DATE = '2026-12-16';
 
 /**
@@ -14,6 +14,9 @@ const APP_DATE = '2026-12-16';
  */
 function app_changelog(): array {
     return [
+        ['version' => '1.28.0', 'date' => '2026-12-16', 'items' => [
+            ['neu', 'admin', 'Testbenutzer (Debug): Benutzer ohne Login, der am Terminal (auch per Chip) und in der App buchen kann, ohne dass etwas gespeichert wird: kein Strich, kein Bestand, kein Freibier. Terminal- und App-Buchung sind einzeln abschaltbar, komplett abschalten über „Benutzer deaktiviert“.'],
+        ]],
         ['version' => '1.27.2', 'date' => '2026-12-16', 'items' => [
             ['besser', 'admin', 'Neue Versionen werden auf GitHub automatisch als Release veröffentlicht und sind danach sofort unter Updates verfügbar.'],
         ]],

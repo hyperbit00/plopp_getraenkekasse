@@ -16,8 +16,8 @@ if (!is_writable($dir)) $problems[] = 'Ordner "' . htmlspecialchars($dir) . '" i
 $locked = false; $msg = ''; $done = false;
 if (!$problems) {
     try {
-        // Gesperrt, sobald ein aktiver Admin existiert (ohne Admin lässt sich einer anlegen)
-        $count = (int)db()->query("SELECT COUNT(*) FROM users WHERE role='admin' AND active=1")->fetchColumn();
+        // Gesperrt, sobald irgendein Benutzer existiert (auch wenn der Admin später deaktiviert wird, bleibt die Einrichtung zu)
+        $count = (int)db()->query("SELECT COUNT(*) FROM users")->fetchColumn();
         $locked = $count > 0;
     } catch (Throwable $e) { $problems[] = 'Datenbankfehler: ' . htmlspecialchars($e->getMessage()); }
 }

@@ -28,3 +28,6 @@ terminal/**/*.wav
 .vscode/
 Thumbs.db
 .DS_Store
+
+# Serial-Monitor-Mitschnitte
+platformio-device-monitor-*.log

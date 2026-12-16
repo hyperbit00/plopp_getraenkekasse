@@ -1,0 +1,21 @@
+# Zugangsdaten und Betriebsdaten - NIE einchecken
+getraenkekasse/config.php
+terminal/firmware/src/config.h
+getraenkekasse/data/*
+!getraenkekasse/data/.htaccess
+!getraenkekasse/data/index.php
+*.sqlite
+*.sqlite3
+*.db
+*.key
+admin-reset.key
+backups/
+
+# Build-Ausgaben
+.pio/
+*.bin
+*.elf
+*.zip
+.vscode/
+Thumbs.db
+.DS_Store

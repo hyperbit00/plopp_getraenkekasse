@@ -1,0 +1,25 @@
+# Getränkekasse – Apache-Einstellungen
+DirectoryIndex index.php
+Options -Indexes
+# Aufruf der Subdomain plopp.* (zeigt in diesen Ordner): Startseite -> plopp.php
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTP_HOST} ^plopp\. [NC]
+  RewriteRule ^$ plopp.php [L]
+</IfModule>
+# Interne Dateien nie ausliefern: Konfiguration, Dokumentation (HANDOVER.md u. a. .md/.txt), Skripte, Datenbanken
+<FilesMatch "(?i)^(config\.php|HANDOVER\.md|.*\.(md|txt|sh|sqlite|sqlite3|db|log|key|bak|zip))$">
+  Require all denied
+</FilesMatch>
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "same-origin"
+</IfModule>
+# Service Worker darf nie veraltet gecacht werden
+<FilesMatch "^sw\.js$">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "no-cache"
+  </IfModule>
+</FilesMatch>
+AddType application/manifest+json .webmanifest

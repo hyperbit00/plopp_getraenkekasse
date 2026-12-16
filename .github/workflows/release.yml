@@ -1,8 +1,13 @@
 name: Release
 
-# Auslösen: Tag setzen, z. B.  git tag v1.0.0 && git push --tags
+# Automatisch: Wird auf main eine neue APP_VERSION (getraenkekasse/lib/version.php) gepusht, gibt es noch
+# keinen Tag v<Version>: dann wird gebaut, der Tag gesetzt und das Release sofort veröffentlicht.
+# Von Hand: Tag v* setzen (ergibt einen Entwurf zum Prüfen).
 on:
   push:
+    branches: [main]
+    paths:
+      - getraenkekasse/lib/version.php
     tags: ["v*"]
   workflow_dispatch:
 
@@ -15,17 +20,53 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Tag bestimmen
+        id: t
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            echo "tag=${{ github.ref_name }}" >> $GITHUB_OUTPUT
+            echo "auto=false" >> $GITHUB_OUTPUT
+            echo "skip=false" >> $GITHUB_OUTPUT
+          else
+            V=$(sed -n "s/^const APP_VERSION = '\([^']*\)';.*/\1/p" getraenkekasse/lib/version.php | head -1)
+            echo "Version: $V"
+            [ -n "$V" ] || { echo "APP_VERSION nicht gefunden"; exit 1; }
+            echo "tag=v$V" >> $GITHUB_OUTPUT
+            echo "auto=true" >> $GITHUB_OUTPUT
+            if git ls-remote --exit-code --tags origin "refs/tags/v$V" >/dev/null 2>&1; then
+              echo "Tag v$V gibt es schon, nichts zu tun."
+              echo "skip=true" >> $GITHUB_OUTPUT
+            else
+              echo "skip=false" >> $GITHUB_OUTPUT
+            fi
+          fi
+
+      - uses: shivammathur/setup-php@v2
+        if: steps.t.outputs.skip != 'true'
+        with:
+          php-version: "8.2"
+          extensions: zip, pdo_sqlite
+      - name: Tests
+        if: steps.t.outputs.skip != 'true'
+        run: |
+          find getraenkekasse -name '*.php' -print0 | xargs -0 -n1 php -l | grep -v '^No syntax errors' || true
+          php tests/update_test.php
+
       - uses: actions/setup-python@v5
+        if: steps.t.outputs.skip != 'true'
         with:
           python-version: "3.12"
       - run: pip install platformio esptool
+        if: steps.t.outputs.skip != 'true'
 
       - name: Firmware bauen (ohne Zugangsdaten, leere Vorlage)
+        if: steps.t.outputs.skip != 'true'
         run: |
           cp terminal/firmware/src/config.example.h terminal/firmware/src/config.h
           pio run -d terminal/firmware
 
       - name: Dateien zusammenstellen
+        if: steps.t.outputs.skip != 'true'
         run: |
           mkdir -p dist
           B=terminal/firmware/.pio/build/plopp
@@ -54,9 +95,12 @@ jobs:
           ls -la dist
 
       - name: Release veröffentlichen
+        if: steps.t.outputs.skip != 'true'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.t.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           files: dist/*
           generate_release_notes: true
-          draft: true
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          draft: ${{ steps.t.outputs.auto != 'true' }}
+          prerelease: ${{ contains(steps.t.outputs.tag, '-') }}

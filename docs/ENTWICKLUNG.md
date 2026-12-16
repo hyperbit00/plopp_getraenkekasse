@@ -59,7 +59,9 @@ Schema MAJOR.MINOR.PATCH (MAJOR = Umbau, MINOR = neue Funktion, PATCH = Fehlerbe
 3. Bei Schema-Änderungen `SCHEMA_VERSION` in `lib/core.php` um 1 erhöhen.
 4. In `docs/CHANGELOG.md` ergänzen.
 
-**Release auf GitHub:** Ein Tag `v…` (z. B. `v2.0.0`) startet den Workflow `.github/workflows/release.yml`. Er baut die Firmware ohne Zugangsdaten und legt als **Entwurf** ein Release an mit `plopp-terminal-update.bin` (Update), `plopp-terminal-komplett.bin` (Erstflashen), `getraenkekasse.zip` (ohne `config.php` und Datenbank) und `SHA256SUMS.txt`. Der Workflow `ci.yml` prüft bei jedem Push die PHP-Syntax, baut die Firmware und sucht mit gitleaks nach Zugangsdaten.
+**Release auf GitHub (automatisch):** Wird auf `main` eine neue `APP_VERSION` gepusht und es gibt den Tag `v<Version>` noch nicht, baut `release.yml` (nach PHP-Tests und Update-Test) alles, setzt den Tag und **veröffentlicht** das Release sofort. Nach ca. 3 Minuten erscheint in der Kasse „Update verfügbar“. Ohne Erhöhung von `APP_VERSION` entsteht kein Release (auch nicht bei reinen Firmware-Änderungen: dann `APP_VERSION` mit erhöhen). Vorab-Versionen (Tag mit `-`) sind nur sichtbar, wenn in der Kasse „Vorab-Versionen“ an ist.
+
+**Release von Hand:** Ein Tag `v…` (z. B. `v2.0.0`) startet den Workflow `.github/workflows/release.yml`. Er baut die Firmware ohne Zugangsdaten und legt als **Entwurf** ein Release an mit `plopp-terminal-update.bin` (Update), `plopp-terminal-komplett.bin` (Erstflashen), `getraenkekasse.zip` (ohne `config.php` und Datenbank) und `SHA256SUMS.txt`. Der Workflow `ci.yml` prüft bei jedem Push die PHP-Syntax, baut die Firmware und sucht mit gitleaks nach Zugangsdaten.
 
 **Hilfe in der App:** Texte in `assets/help.js` (Liste `HELP`, je Abschnitt Zielgruppe `alle`/`kw`/`admin`). Jeder sieht nur die Abschnitte seiner Rolle, es gibt eine Suche.
 

@@ -2,6 +2,10 @@
 
 Sichtbare Änderungen der Web-App (Getränkekasse), neueste zuerst. Die Firmware des Terminals hat eine eigene Versionsnummer (siehe `terminal/firmware`).
 
+## 1.27.2 (2026-12-16)
+
+- **besser** (admin): Neue Versionen werden auf GitHub automatisch als Release veröffentlicht und sind danach sofort unter Updates verfügbar.
+
 ## 1.27.1 (2026-12-16)
 
 - **besser** (admin): Test des Update-Systems: Diese Version wurde per Klick unter Server-Admin → Updates installiert.

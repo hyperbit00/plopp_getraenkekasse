@@ -589,8 +589,9 @@ static bool pairCall(String base, const String& code, String& name, String& key,
   xSemaphoreTake(g_apiMx, portMAX_DELAY);
   struct Rel { ~Rel() { xSemaphoreGive(g_apiMx); } } rel;
   String url = api + "?a=pair";
+  g_http.end(); g_sc.stop(); g_pc.stop();   // frische Verbindung, keine alte Keep-Alive-Sitzung wiederverwenden
   WiFiClient& cl = url.startsWith("https") ? (WiFiClient&)g_sc : g_pc;
-  if (!g_http.begin(cl, url)) { err = "Adresse nicht erreichbar"; return false; }
+  if (!g_http.begin(cl, url)) { err = "Adresse nicht lesbar"; return false; }
   g_http.setReuse(false);
   g_http.setConnectTimeout(4000);
   g_http.setTimeout(8000);
@@ -598,9 +599,9 @@ static bool pairCall(String base, const String& code, String& name, String& key,
   int code2 = g_http.POST(body);
   if (code2 > 0) resp = g_http.getString();
   g_http.end();
-  if (code2 <= 0) { err = "Getränkekasse nicht erreichbar (WLAN und Adresse prüfen)"; return false; }
+  if (code2 <= 0) { err = "Getränkekasse nicht erreichbar (" + HTTPClient::errorToString(code2) + ", Fehler " + String(code2) + ", freier Speicher " + String(ESP.getFreeHeap() / 1024) + " KB). WLAN und Adresse prüfen."; return false; }
   JsonDocument r;
-  if (deserializeJson(r, resp)) { err = "Unerwartete Antwort (stimmt die Adresse?)"; return false; }
+  if (deserializeJson(r, resp)) { err = "Unerwartete Antwort, HTTP " + String(code2) + " (stimmt die Adresse?)"; return false; }
   if (r["ok"].as<bool>() != true) { err = String(r["message"] | "Kopplung abgelehnt"); return false; }
   name = String(r["name"] | ""); key = String(r["key"] | "");
   if (name.length() < 2 || key.length() < 16) { err = "Unvollständige Antwort"; return false; }

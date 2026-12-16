@@ -11,6 +11,10 @@ getraenkekasse/data/*
 admin-reset.key
 backups/
 
+# Eigener Plopp-Ton (nicht öffentlich)
+getraenkekasse/assets/plopp-eigen.mp3
+terminal/firmware/src/plopp_sample_eigen.h
+
 # Build-Ausgaben
 .pio/
 *.bin

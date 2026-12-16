@@ -14,7 +14,9 @@ function unlockAudio() {
 // Datei laden und dekodieren (einmal); so startet der Ton beim Tippen ohne Verzögerung
 function loadPlopp() {
   if (_buf || _loading || !_ac) return; _loading = true;
-  fetch('assets/plopp.mp3').then(r => { if (!r.ok) throw new Error('plopp.mp3'); return r.arrayBuffer(); })
+  // Eigener Ton (assets/plopp-eigen.mp3, nicht im Git) hat Vorrang vor dem mitgelieferten Platzhalter assets/plopp.mp3
+  fetch('assets/plopp-eigen.mp3').then(r => r.ok ? r : fetch('assets/plopp.mp3')).catch(() => fetch('assets/plopp.mp3'))
+    .then(r => { if (!r.ok) throw new Error('plopp.mp3'); return r.arrayBuffer(); })
     .then(a => new Promise((ok, no) => _ac.decodeAudioData(a, ok, no)))
     .then(b => { _buf = b; }).catch(() => { }).finally(() => { _loading = false; });
 }

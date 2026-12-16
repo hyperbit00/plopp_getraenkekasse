@@ -31,7 +31,11 @@
 #include "config.h"
 #undef FW_VERSION                 // Version gehört zur Firmware, nicht zur (eigenen) config.h
 #define FW_VERSION "2.0.0-pre1"
+#if __has_include("plopp_sample_eigen.h")
+#include "plopp_sample_eigen.h"   // eigener Ton (nicht im Git), siehe terminal/tools/make_sample.py
+#else
 #include "plopp_sample.h"
+#endif
 #include "fonts.h"
 
 // ============================================================================

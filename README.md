@@ -33,10 +33,10 @@ Datenbank und Sicherungen liegen unter `data/` (per `.htaccess` gesperrt). Besse
 
 ## Eigener Plopp-Ton
 
-Im Repo liegt ein selbst erzeugter Platzhalter-Ton (`getraenkekasse/assets/plopp.mp3`, frei nutzbar). Du kannst ihn durch einen eigenen ersetzen:
+Im Repo liegt ein selbst erzeugter Platzhalter-Ton (`getraenkekasse/assets/plopp.mp3`, frei nutzbar). Du kannst einen eigenen verwenden, ohne Repo-Dateien zu ändern:
 
-1. Eigene Datei als `getraenkekasse/assets/plopp.mp3` ablegen (kurz, mp3).
-2. Für das Terminal daraus das Sample erzeugen: `python terminal/tools/make_sample.py getraenkekasse/assets/plopp.mp3` (braucht `ffmpeg`), danach Firmware neu bauen.
+1. Web-App: Eigene Datei als `getraenkekasse/assets/plopp-eigen.mp3` auf den Webspace legen. Sie hat Vorrang vor `plopp.mp3`, steht in der `.gitignore` und wird bei Updates nie überschrieben.
+2. Terminal: `python terminal/tools/make_sample.py MeinPlopp.mp3` (braucht `ffmpeg`) erzeugt `plopp_sample_eigen.h` (ebenfalls in der `.gitignore`). Danach Firmware neu bauen.
 
 Bitte nur Töne verwenden, deren Rechte du besitzt. Hinweis: Töne wie der „Flens-Plopp“ von der Webseite der Flensburger Brauerei sind nur für die private Nutzung erlaubt (Download: https://www.flens.de/flens-welt/downloads/toene/). Sie dürfen deshalb nicht in einem öffentlichen Repo liegen, aber jeder darf sie sich dort selbst für den privaten Gebrauch laden und nach obiger Anleitung einbinden.
 

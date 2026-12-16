@@ -11,6 +11,15 @@ $a = (string)($_GET['a'] ?? '');
 $method = $_SERVER['REQUEST_METHOD'];
 $pdo = db();
 
+// Kopplung (ohne Schlüssel): Terminal löst den Code aus der Getränkekasse ein und erhält Name und Geräteschlüssel
+if ($a === 'pair') {
+    if ($method !== 'POST') fail('Nur POST', 405);
+    $raw = file_get_contents('php://input');
+    $pin = json_decode((string)$raw, true);
+    if (!is_array($pin) || strlen((string)$raw) > 1024) fail('Ungültiges JSON');
+    out(['ok' => true] + terminal_pair_redeem((string)($pin['code'] ?? '')));
+}
+
 $key = (string)($_SERVER['HTTP_X_TERMINAL_KEY'] ?? '');
 $st = $pdo->prepare('SELECT * FROM terminal_devices WHERE key_hash=? AND active=1');
 $st->execute([hash('sha256', $key)]);

@@ -112,6 +112,16 @@ static String mainPage(const String& note) {
   b += "<tr><td>NFC-Leser</td><td>" + String(g_nfcOk ? "<span class=ok>ok</span>" : "<span class=bad>nicht gefunden</span>") + "</td></tr>";
   b += "<tr><td>Laufzeit / freier Speicher</td><td>" + uptimeStr() + " / " + String(ESP.getFreeHeap() / 1024) + " KB</td></tr></table>";
   b += "<p><a class=b href=/mirror>Bildschirm</a> <a class=b href=/nfcdbg>NFC-Debug</a></p>";
+  {
+    bool paired = g_cfg.key.length() > 0;
+    b += "<h2>Mit Getränkekasse koppeln</h2>";
+    b += String(paired ? "<p><small>Dieses Terminal ist bereits eingerichtet. Ein neuer Code ersetzt den bisherigen Geräteschlüssel.</small></p>"
+                       : "<p><small>In der Getränkekasse: Menü → Plopp-Terminal → Terminal anlegen bzw. „Neu koppeln“. Dort erscheint ein Code.</small></p>");
+    b += "<form method=post action=/pair><label>Adresse der Getränkekasse</label>"
+         "<input type=url name=base placeholder=\"https://example.org/getraenkekasse/\" value=\"" + hesc(g_cfg.api.indexOf("terminal_api.php") > 0 ? g_cfg.api.substring(0, g_cfg.api.indexOf("terminal_api.php")) : String("")) + "\">"
+         "<label>Kopplungscode</label><input type=text name=code placeholder=\"XXXX-XXXX\" maxlength=9 autocapitalize=characters autocomplete=off>"
+         "<p><button>Koppeln</button></p></form>";
+  }
   b += "<h2>Einstellungen</h2><form method=post action=/save>"
        "<label>WLAN-Name</label><input type=text name=ssid value=\"" + hesc(g_cfg.ssid) + "\">"
        "<label>WLAN-Passwort (leer = unverändert)</label><input type=password name=pass autocomplete=new-password>"
@@ -207,6 +217,30 @@ static void webSave() {
   p.end();
   g_web.send(200, "text/html; charset=utf-8", page("<h1>Gespeichert</h1><p>Das Terminal startet neu. Danach diese Seite neu laden (ggf. neue Adresse).</p>"));
   g_restartAt = millis() + 1000;
+}
+
+static void webPair() {
+  if (!authed()) { redirect("/"); return; }
+  if (millis() < g_lockUntil) { g_web.send(429, "text/html; charset=utf-8", mainPage("Zu viele Versuche. Bitte kurz warten.")); return; }
+  String code = g_web.arg("code"); code.toUpperCase();
+  String clean; for (size_t i = 0; i < code.length(); i++) if (isalnum((uint8_t)code[i])) clean += code[i];
+  if (clean.length() != 8) { g_web.send(200, "text/html; charset=utf-8", mainPage("Code ungültig: 8 Zeichen (XXXX-XXXX)")); return; }
+  if (!g_wifi) { g_web.send(200, "text/html; charset=utf-8", mainPage("Kein WLAN – zuerst WLAN einrichten.")); return; }
+  String name, key, api, err;
+  if (!pairCall(g_web.arg("base"), clean, name, key, api, err)) {
+    if (++g_failN >= 5) { g_failN = 0; g_lockUntil = millis() + 60000; }
+    g_web.send(200, "text/html; charset=utf-8", mainPage("Kopplung fehlgeschlagen: " + err));
+    return;
+  }
+  g_failN = 0;
+  Preferences p;
+  p.begin("plopp", false);
+  p.putString("api", api);
+  p.putString("key", key);
+  p.putString("name", name);
+  p.end();
+  g_web.send(200, "text/html; charset=utf-8", page("<h1>Gekoppelt</h1><p>Das Terminal heißt jetzt <b>" + hesc(name) + "</b> und startet neu. Danach meldet es sich bei der Getränkekasse.</p>"));
+  g_restartAt = millis() + 1500;
 }
 
 static void webRestart() {
@@ -383,6 +417,7 @@ static void webTask(void*) {
   g_web.on("/auth", HTTP_GET, webAuth);
   g_web.on("/login", HTTP_POST, webLogin);
   g_web.on("/save", HTTP_POST, webSave);
+  g_web.on("/pair", HTTP_POST, webPair);
   g_web.on("/restart", HTTP_POST, webRestart);
   g_web.on("/recal", HTTP_POST, webRecal);
   g_web.on("/snd", HTTP_POST, webSnd);

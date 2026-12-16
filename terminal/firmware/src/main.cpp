@@ -29,6 +29,8 @@
 #include <LovyanGFX.hpp>
 
 #include "config.h"
+#undef FW_VERSION                 // Version gehört zur Firmware, nicht zur (eigenen) config.h
+#define FW_VERSION "2.0.0-pre1"
 #include "plopp_sample.h"
 #include "fonts.h"
 
@@ -566,6 +568,39 @@ static bool apiCall(const String& path, const String* body, String& resp, int& c
   g_authErr = (code == 401);
   g_online = (code == 200);
   return code == 200;
+}
+
+// Kopplung: Code bei der Getränkekasse einlösen (ohne Geräteschlüssel). base = Adresse der Getränkekasse oder der Terminal-API.
+// Liefert true bei Erfolg und füllt name/key/api, sonst err (Klartext für die Weboberfläche).
+static bool pairCall(String base, const String& code, String& name, String& key, String& api, String& err) {
+  base.trim();
+  if (!(base.startsWith("http://") || base.startsWith("https://"))) { err = "Adresse muss mit https:// beginnen"; return false; }
+  int k = base.indexOf("terminal_api.php");
+  if (k > 0) base = base.substring(0, k);
+  int q = base.indexOf('?'); if (q > 0) base = base.substring(0, q);
+  if (!base.endsWith("/")) base += "/";
+  api = base + "terminal_api.php";
+  JsonDocument d; d["code"] = code.c_str();
+  String body, resp; serializeJson(d, body);
+  xSemaphoreTake(g_apiMx, portMAX_DELAY);
+  struct Rel { ~Rel() { xSemaphoreGive(g_apiMx); } } rel;
+  String url = api + "?a=pair";
+  WiFiClient& cl = url.startsWith("https") ? (WiFiClient&)g_sc : g_pc;
+  if (!g_http.begin(cl, url)) { err = "Adresse nicht erreichbar"; return false; }
+  g_http.setReuse(false);
+  g_http.setConnectTimeout(4000);
+  g_http.setTimeout(8000);
+  g_http.addHeader("Content-Type", "application/json");
+  int code2 = g_http.POST(body);
+  if (code2 > 0) resp = g_http.getString();
+  g_http.end();
+  if (code2 <= 0) { err = "Getränkekasse nicht erreichbar (WLAN und Adresse prüfen)"; return false; }
+  JsonDocument r;
+  if (deserializeJson(r, resp)) { err = "Unerwartete Antwort (stimmt die Adresse?)"; return false; }
+  if (r["ok"].as<bool>() != true) { err = String(r["message"] | "Kopplung abgelehnt"); return false; }
+  name = String(r["name"] | ""); key = String(r["key"] | "");
+  if (name.length() < 2 || key.length() < 16) { err = "Unvollständige Antwort"; return false; }
+  return true;
 }
 
 static bool doSync() {
@@ -1346,6 +1381,7 @@ static void drawStatusBar(bool force = false) {
   String left;
   uint16_t col;
   if (!g_wifi) { left = "OFFLINE - kein WLAN"; col = C_RED; }
+  else if (!g_cfg.key.length() || !g_cfg.api.length()) { left = "NICHT GEKOPPELT"; col = C_RED; }
   else if (g_authErr) { left = "SCHLÜSSEL FALSCH"; col = C_RED; }
   else if (!g_online) { left = "OFFLINE - Getränkekasse"; col = C_RED; }
   else { left = "ONLINE"; col = C_GREEN; }

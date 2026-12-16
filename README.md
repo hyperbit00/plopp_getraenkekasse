@@ -27,8 +27,8 @@ Datenbank und Sicherungen liegen unter `data/` (per `.htaccess` gesperrt). Besse
 
 1. Hardware: ESP32-2432S028 („CYD“), PN532 (UART-Modus) und optional RDM6300. Gehäuse aus `terminal/case/`.
 2. `terminal/firmware/src/config.example.h` als `config.h` kopieren (macht `bauen.bat` automatisch).
-3. In der Getränkekasse unter Server-Admin → Plopp-Terminal ein Gerät anlegen (Name + Geräteschlüssel).
-4. WLAN, API-Adresse und Schlüssel entweder in `config.h` eintragen oder später im Webinterface des Terminals (leer lassen → Setup-WLAN „Plopp-Terminal-Setup“).
+3. Terminal flashen. Ohne WLAN-Daten öffnet es das Setup-WLAN „Plopp-Terminal-Setup“ (Passwort steht auf dem Display, Seite `http://192.168.4.1`). Dort WLAN eintragen.
+4. In der Getränkekasse unter Server-Admin → Plopp-Terminal ein Terminal anlegen: Es erscheint ein **Kopplungscode** (15 Minuten gültig). Im Webinterface des Terminals unter „Mit Getränkekasse koppeln“ die Adresse der Getränkekasse und den Code eingeben. Der Geräteschlüssel wird dabei automatisch erzeugt und nur im Terminal gespeichert.
 5. `bauen.bat`, dann `flashen.bat`.
 
 ## Eigener Plopp-Ton

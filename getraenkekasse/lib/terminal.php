@@ -175,3 +175,43 @@ function nfc_replace(int $userId, string $old, string $new, int $by): void {
     db()->prepare('DELETE FROM nfc_seen WHERE uid=?')->execute([$new]);
     audit($by, 'nfc_change', $userId, "uid=$old -> $new");
 }
+
+// ---- Kopplung: neues Terminal per Code einrichten (statt Schlüssel abzutippen) ----
+const TERMINAL_PAIR_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // ohne 0/O/1/I
+const TERMINAL_PAIR_MINUTES = 15;
+
+function terminal_pair_norm(string $code): string {
+    return preg_replace('/[^A-Z0-9]/', '', strtoupper($code));
+}
+
+/** Kopplungscode für ein Gerät erzeugen (ersetzt frühere Codes). Gibt "XXXX-XXXX" zurück, nur jetzt sichtbar. */
+function terminal_pair_create(int $id, int $by): array {
+    $st = db()->prepare('SELECT name, active FROM terminal_devices WHERE id = ?'); $st->execute([$id]);
+    $d = $st->fetch();
+    if (!$d) fail('Gerät nicht gefunden', 404);
+    if (!(int)$d['active']) fail('Gesperrte Terminals können nicht gekoppelt werden.');
+    db()->prepare('DELETE FROM terminal_pair WHERE device_id = ? OR expires < ?')->execute([$id, time()]);
+    $n = strlen(TERMINAL_PAIR_ALPHABET); $code = '';
+    for ($i = 0; $i < 8; $i++) $code .= TERMINAL_PAIR_ALPHABET[random_int(0, $n - 1)];
+    db()->prepare('INSERT INTO terminal_pair(code_hash, device_id, expires) VALUES(?,?,?)')
+        ->execute([hash('sha256', $code), $id, time() + TERMINAL_PAIR_MINUTES * 60]);
+    audit($by, 'terminal_pair_code', $id, $d['name']);
+    return ['code' => substr($code, 0, 4) . '-' . substr($code, 4), 'minutes' => TERMINAL_PAIR_MINUTES, 'name' => $d['name']];
+}
+
+/** Code einlösen (vom Terminal, ohne Schlüssel): erzeugt einen neuen Geräteschlüssel, der alte wird ungültig. */
+function terminal_pair_redeem(string $code): array {
+    $who = 'terminal-pair';
+    if (login_blocked($who)) fail('Zu viele Versuche. Bitte in 15 Minuten erneut versuchen.', 429, 'rate');
+    $code = terminal_pair_norm($code);
+    $pdo = db();
+    $st = $pdo->prepare('SELECT p.device_id, d.name FROM terminal_pair p JOIN terminal_devices d ON d.id = p.device_id WHERE p.code_hash = ? AND p.expires >= ? AND d.active = 1');
+    $st->execute([hash('sha256', $code), time()]);
+    $r = strlen($code) === 8 ? $st->fetch() : false;
+    if (!$r) { login_failed($who); fail('Code ungültig oder abgelaufen', 403, 'code'); }
+    $key = bin2hex(random_bytes(16));
+    $pdo->prepare('UPDATE terminal_devices SET key_hash = ?, last_seen = NULL WHERE id = ?')->execute([hash('sha256', $key), $r['device_id']]);
+    $pdo->prepare('DELETE FROM terminal_pair WHERE device_id = ?')->execute([$r['device_id']]);
+    audit(null, 'terminal_paired', (int)$r['device_id'], $r['name']);
+    return ['name' => $r['name'], 'key' => $key];
+}

@@ -709,7 +709,7 @@ async function adminBackups() {
 // ---------- Plopp-Terminal (ESP32 mit Touchdisplay + NFC) ----------
 async function adminTerminal() {
   const box = h('div');
-  let newKey = null; // frisch angelegter Geräteschlüssel, nur einmal sichtbar
+  let newKey = null; // Kopplungscode für ein Terminal ({code, minutes, name}), nur einmal sichtbar
   // Ein Gerät: Status, lokale IP als Link, Einstellungen (nur bei online)
   function deviceCard(d) {
     const c = d.cfg;
@@ -736,6 +736,10 @@ async function adminTerminal() {
         h('span', { class: d.online ? 'ok small' : 'mute small' }, d.online ? '● online' : '○ offline'),
         h('span', { class: 'grow' }),
         h('button', { class: 'btn sec sm', onclick: () => guard(async () => { if (d.active && !confirm('Terminal „' + d.name + '“ sperren? Es kann dann nichts mehr buchen.')) return; await api('terminal_toggle', { id: d.id, active: d.active ? 0 : 1 }); refresh(); }) }, d.active ? 'Sperren' : 'Aktivieren')),
+      h('div', { class: 'btns', style: 'margin-top:6px' }, h('button', { class: 'btn sec sm', disabled: !d.active, onclick: () => guard(async () => {
+        if (!confirm('Neuen Kopplungscode für „' + d.name + '“ erzeugen? Nach dem Koppeln wird der bisherige Geräteschlüssel dieses Terminals ungültig.')) return;
+        const r = await api('terminal_pair_code', { id: d.id }); newKey = r.pair; refresh(r);
+      }) }, '🔗 Neu koppeln (Code)')),
       h('div', { class: 'mute small' }, 'zuletzt gesehen: ' + (d.last_seen ? fmtTs(d.last_seen) : 'noch nie') + (d.fw ? ' · Firmware ' + d.fw : '')),
       d.ip ? h('div', { style: 'margin-top:6px' }, 'Lokale Adresse: ',
         h('a', { href: 'http://' + d.ip + '/', target: '_blank', rel: 'noopener' }, 'http://' + d.ip + '/'),
@@ -766,15 +770,15 @@ async function adminTerminal() {
     const name = h('input', { type: 'text', placeholder: 'z. B. Gerätehaus', maxLength: 24, autocapitalize: 'off' });
     const pin = h('input', { type: 'password', inputMode: 'numeric', placeholder: '4–8 Ziffern', maxLength: 8, autocomplete: 'off' });
     put(box,
-      newKey ? h('div', { class: 'card', style: 'border:2px solid var(--red)' }, h('b', {}, 'Geräteschlüssel – wird nur jetzt angezeigt'),
-        h('div', { style: 'font-family:monospace;word-break:break-all;margin:8px 0;user-select:all' }, newKey.key),
-        h('div', { class: 'mute small' }, 'Im Webinterface des Terminals eintragen: Gerätename „' + newKey.name + '“ und dieser Schlüssel.'),
-        h('div', { class: 'btns' }, h('button', { class: 'btn sec sm', onclick: () => { navigator.clipboard && navigator.clipboard.writeText(newKey.key).then(() => toast('✓ Kopiert')); } }, 'Kopieren'),
-          h('button', { class: 'btn ghost sm', onclick: () => { newKey = null; refresh(); } }, 'Habe ich notiert'))) : null,
+      newKey ? h('div', { class: 'card', style: 'border:2px solid var(--red)' }, h('b', {}, 'Kopplungscode für „' + newKey.name + '“ – wird nur jetzt angezeigt'),
+        h('div', { style: 'font-family:monospace;font-size:1.8em;letter-spacing:.1em;margin:8px 0;user-select:all' }, newKey.code),
+        h('div', { class: 'mute small' }, 'Gültig ' + newKey.minutes + ' Minuten, einmal verwendbar. Am Terminal im Webinterface unter „Mit Server koppeln“ die Adresse dieser Getränkekasse und diesen Code eingeben.'),
+        h('div', { class: 'btns' }, h('button', { class: 'btn sec sm', onclick: () => { navigator.clipboard && navigator.clipboard.writeText(newKey.code).then(() => toast('✓ Kopiert')); } }, 'Kopieren'),
+          h('button', { class: 'btn ghost sm', onclick: () => { newKey = null; refresh(); } }, 'Fertig'))) : null,
       h('h2', {}, 'Geräte'),
       j.devices.length ? h('div', {}, j.devices.map(d => deviceCard(d))) : h('p', { class: 'mute' }, 'Noch kein Terminal angelegt.'),
       h('div', { class: 'card' }, h('label', { class: 'f', style: 'margin-top:0' }, 'Neues Terminal anlegen'), name,
-        h('div', { class: 'btns' }, h('button', { class: 'btn', onclick: () => guard(async () => { const r = await api('terminal_add', { name: name.value }); newKey = { key: r.key, name: name.value.trim() }; refresh(r); }) }, '+ Terminal anlegen'))),
+        h('div', { class: 'btns' }, h('button', { class: 'btn', onclick: () => guard(async () => { const r = await api('terminal_add', { name: name.value }); const nd = r.devices.find(x => x.name === name.value.trim()); const pc = await api('terminal_pair_code', { id: nd.id }); newKey = pc.pair; refresh(pc); }) }, '+ Terminal anlegen'))),
       h('h2', {}, 'Admin-PIN am Terminal'),
       h('div', { class: 'card' }, h('div', { class: j.pin_set ? 'ok small' : 'warn small' }, j.pin_set ? '✓ PIN ist gesetzt' : 'Keine PIN gesetzt (Admin-Funktionen dann nur per Admin-Chip)'),
         h('label', { class: 'f' }, 'Neue PIN'), pin,

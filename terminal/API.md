@@ -6,5 +6,6 @@
 | `storno` POST | `{u,by}` | `{ok:1,open,fl}` / `{ok:0,e:"none\|unknown"}` |
 | `freeadd` POST | `{n,by}` oder `{end:1,by}` | `{ok:1,fl,ft}` |
 | `assign` POST | `{u,uid,by}` | `{ok:1}` / `{ok:0,e:"taken\|unknown\|uid",u:Name}` |
+| `pair` POST (ohne Schlüssel) | `{code}` | `{ok:1,name,key}` – löst den Kopplungscode ein, der Geräteschlüssel wird dabei neu erzeugt |
 | `authcheck` POST | `{t}` | `{ok:1,name,role}` / `{ok:0}` (Einmal-Token der Web-Anmeldung) |
 `by` = Benutzer-ID eines Kassenwarts/Admins oder 0 (Admin-PIN). Freibier entscheidet allein die Getränkekasse (`lib/booking.php`).

@@ -5,7 +5,8 @@
 // Alle Werte hier sind nur STARTWERTE. Im Betrieb lassen sie sich im Webinterface des Terminals ändern
 // (Flash-Speicher), ein Neu-Flashen ist dafür nicht nötig. Leere WLAN-Daten = Terminal öffnet beim
 // Start das Setup-WLAN "Plopp-Terminal-Setup" (Passwort steht auf dem Display).
-#define FW_VERSION     "1.10.0"
+// API_URL und TERMINAL_KEY bleiben normalerweise leer: das Terminal wird im Webinterface per Kopplungscode
+// mit der Getränkekasse verbunden (Abschnitt "Mit Getränkekasse koppeln").
 #define WIFI_SSID      ""
 #define WIFI_PASS      ""
 

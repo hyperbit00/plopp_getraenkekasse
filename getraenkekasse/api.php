@@ -940,6 +940,11 @@ case 'terminal_add':
     $key = tx(fn() => terminal_add((string)($in['name'] ?? ''), $uid));
     out(['ok' => true, 'key' => $key] + terminal_overview());
 
+case 'terminal_pair_code':
+    need_admin();
+    $pc = tx(fn() => terminal_pair_create(int_in($in, 'id'), $uid));
+    out(['ok' => true, 'pair' => $pc] + terminal_overview());
+
 case 'terminal_cfg':
     need_admin();
     tx(fn() => terminal_cfg_set(int_in($in, 'id'), $in, $uid));

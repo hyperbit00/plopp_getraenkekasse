@@ -34,7 +34,7 @@ function db(): PDO {
     return $pdo;
 }
 
-const SCHEMA_VERSION = 9; // bei jeder Schema-Änderung (neue Tabelle/Spalte) um 1 erhöhen
+const SCHEMA_VERSION = 10; // bei jeder Schema-Änderung (neue Tabelle/Spalte) um 1 erhöhen
 function init_schema(PDO $pdo): void {
     // Schema nur prüfen, wenn es sich geändert hat (spart pro Anfrage ~15 Datenbankzugriffe)
     if ((int)$pdo->query('PRAGMA user_version')->fetchColumn() >= SCHEMA_VERSION) return;
@@ -172,6 +172,9 @@ function init_schema(PDO $pdo): void {
     CREATE INDEX IF NOT EXISTS idx_nfc_user ON nfc_tokens(user_id);
     CREATE TABLE IF NOT EXISTS terminal_auth(            -- Einmal-Token für die Anmeldung an der Terminal-Weboberfläche
       token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, device_id INTEGER NOT NULL, expires INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS terminal_pair(            -- Kopplungscodes für neue Terminals (nur Hash, einmalig, kurz gültig)
+      code_hash TEXT PRIMARY KEY, device_id INTEGER NOT NULL, expires INTEGER NOT NULL
     );
     CREATE TABLE IF NOT EXISTS webauthn_challenges(
       token TEXT PRIMARY KEY, challenge TEXT NOT NULL, purpose TEXT NOT NULL, user_id INTEGER, ts INTEGER NOT NULL

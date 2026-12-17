@@ -30,7 +30,7 @@
 
 #include "config.h"
 #undef FW_VERSION                 // Version gehört zur Firmware, nicht zur (eigenen) config.h
-#define FW_VERSION "2.0.0-pre4"
+#define FW_VERSION "2.0.0-pre5"
 #if __has_include("plopp_sample_eigen.h")
 #include "plopp_sample_eigen.h"   // eigener Ton (nicht im Git), siehe terminal/tools/make_sample.py
 #else
@@ -1976,13 +1976,18 @@ static void drawWifiList() {
   lcd.fillTriangle(288, 225, 274, 207, 302, 207, C_TXT);      // runter
 }
 
+static uint8_t g_wnTry = 0;             // automatische Wiederholungen, falls die Suche nichts liefert
 static void wifiScanStart() {
   g_wn.clear(); g_wnTop = 0; g_wnScanning = true; g_wnScanAt = millis();
   WiFi.scanDelete();
   if (WiFi.getMode() == WIFI_AP) WiFi.mode(WIFI_AP_STA);
+  // Solange das Terminal noch versucht, sich mit dem (nicht erreichbaren) WLAN zu verbinden, ist das Funkmodul belegt und
+  // die Suche scheitert oder liefert nichts. Deshalb die Verbindungsversuche für die Dauer der Suche anhalten.
+  if (WiFi.status() != WL_CONNECTED) { WiFi.setAutoReconnect(false); WiFi.disconnect(false); delay(150); }
   WiFi.scanNetworks(true, false, false, 300);                    // im Hintergrund, die Anzeige bleibt bedienbar
 }
 static void gotoWifi() {
+  g_wnTry = 0;
   setScreen(S_WSCAN);
   wifiScanStart();
   drawWifiList();
@@ -1991,6 +1996,9 @@ static void wifiScanPoll() {
   if (!g_wnScanning) return;
   int n = WiFi.scanComplete();
   if (n == WIFI_SCAN_RUNNING && since(g_wnScanAt) < 15000) return;
+  if (n <= 0 && g_wnTry < 3) { g_wnTry++; wifiScanStart(); return; }   // gescheitert oder leer: still neu suchen (Anzeige bleibt "Suche WLANs ...")
+  WiFi.setAutoReconnect(true);                                         // Verbindungsversuche zum gespeicherten WLAN wieder erlauben
+  if (WiFi.status() != WL_CONNECTED && g_cfg.ssid.length()) WiFi.begin(g_cfg.ssid.c_str(), g_cfg.pass.c_str());
   g_wn.clear();
   for (int i = 0; i < n; i++) {
     String s = WiFi.SSID(i);

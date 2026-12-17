@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 620" width="980" height="620" role="img" aria-label="Übersicht der Verkabelung im Terminal">
+<rect width="980" height="620" fill="#ffffff"/>
+<style>text{font-family:Segoe UI,Arial,sans-serif;fill:#222} .t{font-size:22px;font-weight:700} .s{font-size:14px} .b{font-size:15px;font-weight:600} .m{font-size:13px;fill:#555} .w{fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}</style>
+<text x="24" y="36" class="t" text-anchor="start">Übersicht: alles am Terminal</text>
+<rect x="340" y="110" width="300" height="380" rx="8" fill="#e3f2fd" stroke="#1565c0" stroke-width="2"/>
+<text x="490" y="140" class="b" text-anchor="middle">ESP32-2432S028 (CYD)</text>
+<text x="490" y="162" class="m" text-anchor="middle">2,8-Zoll-Touchdisplay, Strom über USB</text>
+<rect x="30" y="110" width="230" height="110" rx="8" fill="#ffcdd2" stroke="#c62828" stroke-width="2"/>
+<text x="145" y="140" class="b" text-anchor="middle">PN532 (13,56 MHz)</text>
+<text x="145" y="162" class="m" text-anchor="middle">UART, Schalter 0/0</text>
+<text x="145" y="184" class="m" text-anchor="middle">VCC, GND, TXD, RXD</text>
+<rect x="30" y="270" width="230" height="150" rx="8" fill="#c8e6c9" stroke="#2e7d32" stroke-width="2"/>
+<text x="145" y="300" class="b" text-anchor="middle">RDM6300 (125 kHz)</text>
+<text x="145" y="322" class="m" text-anchor="middle">TX → 1 kΩ / 2 kΩ → IO35</text>
+<text x="145" y="344" class="m" text-anchor="middle">+5 V, GND</text>
+<text x="145" y="366" class="m" text-anchor="middle">Spule an P2</text>
+<rect x="30" y="440" width="230" height="70" rx="8" fill="#ffe0b2" stroke="#ef6c00" stroke-width="2"/>
+<text x="145" y="470" class="b" text-anchor="middle">Antennenspule</text>
+<text x="145" y="492" class="m" text-anchor="middle">(zwischen Front und PN532)</text>
+<path d="M145 420 L145 440" class="w" stroke="#ef6c00"/>
+<rect x="720" y="110" width="230" height="100" rx="8" fill="#e0e0e0" stroke="#555" stroke-width="2"/>
+<text x="835" y="140" class="b" text-anchor="middle">Lautsprecher 8 Ω</text>
+<text x="835" y="162" class="m" text-anchor="middle">Stecker SPEAK (JST 1,25)</text>
+<text x="835" y="184" class="m" text-anchor="middle">Polung egal</text>
+<rect x="720" y="270" width="230" height="80" rx="8" fill="#fff9c4" stroke="#f9a825" stroke-width="2"/>
+<text x="835" y="300" class="b" text-anchor="middle">USB (5 V)</text>
+<text x="835" y="322" class="m" text-anchor="middle">Strom und Firmware (USB-C/Micro)</text>
+<path d="M260 160 L340 160" class="w" stroke="#1565c0"/>
+<text x="300" y="150" class="m" text-anchor="middle">4 Leitungen</text>
+<path d="M260 330 L340 330" class="w" stroke="#2e7d32"/>
+<text x="300" y="320" class="m" text-anchor="middle">3 Leitungen</text>
+<path d="M640 160 L720 160" class="w" stroke="#888"/>
+<path d="M640 310 L720 310" class="w" stroke="#f9a825"/>
+<text x="490" y="430" class="m" text-anchor="middle">IO35: Signal des RDM6300 (über Spannungsteiler)</text>
+<text x="490" y="452" class="m" text-anchor="middle">IO27/IO22: UART des PN532, 3V3, GND</text>
+<text x="30" y="560" class="m" text-anchor="start">Einzelheiten: pn532-uart.svg (Modulanschluss) und rdm6300-anschluss.svg (Spannungsteiler).</text>
+</svg>

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plopp-Terminal: Verkabelung</title>
+<style>body{font-family:Segoe UI,Arial,sans-serif;max-width:1000px;margin:0 auto;padding:16px;color:#222;line-height:1.5}img{max-width:100%;height:auto;border:1px solid #ddd;border-radius:6px}h1,h2{margin-top:1.4em}code{background:#f3f3f3;padding:1px 4px;border-radius:3px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 10px}@media print{h2{break-before:page}h1{break-before:avoid}}</style></head><body>
+<h1>Plopp-Terminal: Verkabelung</h1>
+<p>Alle Bilder sind eigene Zeichnungen. Die Seite lässt sich über „Drucken → Als PDF speichern“ als PDF ablegen.</p>
+<h2>1. Übersicht</h2>
+<img src="img/verdrahtung-uebersicht.svg" alt="Übersicht">
+<h2>2. PN532 (13,56 MHz) im UART-Modus</h2>
+<img src="img/pn532-uart.svg" alt="PN532 UART">
+<table><tr><th>PN532</th><th>CYD</th></tr><tr><td>GND</td><td>GND</td></tr><tr><td>VCC</td><td>3V3</td></tr><tr><td>SDA-Pad (TXD)</td><td>IO27</td></tr><tr><td>SCL-Pad (RXD)</td><td>IO22</td></tr></table>
+<p>DIP-Schalter beide auf 0 (UART). Die Firmware erkennt auch I²C, UART ist aber empfohlen.</p>
+<h2>3. RDM6300 (125 kHz)</h2>
+<img src="img/rdm6300-anschluss.svg" alt="RDM6300">
+<ul>
+<li>Leiste P1 (5-polig), Pin 1 liegt am Ende neben dem 3-poligen P3: Pin 1 TX, Pin 2 RX (frei), Pin 3 (frei), Pin 4 GND, Pin 5 +5 V.</li>
+<li>P2 (2-polig): Antennenspule. P3 wird nicht benötigt.</li>
+<li>TX des Moduls liefert 5 V. Der ESP32 verträgt am Eingang nur 3,3 V, deshalb Spannungsteiler: 1 kΩ in Reihe, 2 kΩ nach GND, Abgriff an <b>IO35</b> (nur Eingang, Steckfeld P3 am CYD).</li>
+<li>Serielle Schnittstelle 9600 Baud 8N1; die Firmware liest das 14-Byte-Telegramm samt Prüfsumme. Die Chip-ID hat 10 Hex-Zeichen und wird von der Kasse akzeptiert.</li>
+<li>Test: <code>monitor.bat</code> zeigt beim Auflegen eines Chips <code>[RDM] Chip &lt;Code&gt;</code>.</li>
+<li>Lage der Spule im Gehäuse: zwischen Frontteil und PN532, getrennt durch die Trennwand (siehe <code>terminal/case/README.md</code>).</li>
+</ul>
+</body></html>

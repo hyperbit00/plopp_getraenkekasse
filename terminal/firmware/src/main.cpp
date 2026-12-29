@@ -30,7 +30,7 @@
 
 #include "config.h"
 #undef FW_VERSION                 // Version gehört zur Firmware, nicht zur (eigenen) config.h
-#define FW_VERSION "2.0.0-pre10"
+#define FW_VERSION "2.0.0-pre11"
 #if __has_include("plopp_sample_eigen.h")
 #include "plopp_sample_eigen.h"   // eigener Ton (nicht im Git), siehe terminal/tools/make_sample.py
 #else
@@ -1413,7 +1413,7 @@ static void f02Window(uint32_t ms) {
         g_nd.uid = uid; g_nd.reads++; g_nd.uidAt = now; g_nd.rev++;
         g_nd.live = String("F02 Typ ") + String(typ, HEX) + " ID " + uid; g_nd.liveN++;
       } else {
-        bool same = (uid == lastUid) && (now - lastAt < 800);
+        bool same = (uid == lastUid) && (now - lastAt < 2500);
         lastAt = now; lastUid = uid;
         if (!same) Serial.printf("[F02] Chip %s\n", uid.c_str());
         if (!same && g_nfcWanted) { Lock l; g_nfcEvt = uid; g_nfcHas = true; }
@@ -1463,7 +1463,7 @@ static void nfcTask(void*) {
     if (millis() - g_dbgLast < 4000) { vTaskDelay(pdMS_TO_TICKS(30)); continue; }   // Debug aktiv: normales Lesen pausiert
     if (g_nfcTest) {                                   // Testseite: Prüfung und jede Lesung anzeigen, nichts buchen
       if (g_nfcProbeReq) { g_nfcProbeReq = false; nfcProbe(); lastCheck = millis(); }
-      else if (!g_nfcOk) { if (!g_f02Seen && now - lastCheck > 2000) { lastCheck = now; nfcInit(); } if (!g_nfcOk) f02Window(g_f02Seen ? 300 : 4000); }
+      else if (!g_nfcOk) { if (now - lastCheck > 60000u || lastCheck == 0) { lastCheck = now; nfcInit(); } if (!g_nfcOk) f02Window(300); }
       else {
         String uid; int st = -1;
         static uint8_t sweep = 0;                      // Testmodus: Verstärkung und Befehl reihum durchprobieren (Antenne evtl. schlecht abgestimmt)
@@ -1479,9 +1479,9 @@ static void nfcTask(void*) {
       continue;
     }
     if (!g_nfcOk) {
-      if (now - lastCheck > (g_f02Seen ? 60000u : 5000u)) { lastCheck = now; nfcInit(); }
-      if (!g_nfcOk) f02Window(g_f02Seen ? 300 : 4000);
-      vTaskDelay(pdMS_TO_TICKS(g_f02Seen ? 5 : 200));
+      if (now - lastCheck > 60000u) { lastCheck = now; nfcInit(); }   // Hot-Plug eines PN532 (selten), sonst durchgehend F02 abhoeren
+      if (!g_nfcOk) f02Window(300);
+      vTaskDelay(pdMS_TO_TICKS(5));
       continue;
     }
     String uid;

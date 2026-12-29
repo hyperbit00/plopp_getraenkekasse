@@ -2,6 +2,10 @@
 
 Sichtbare Änderungen der Web-App (Getränkekasse), neueste zuerst. Die Firmware des Terminals hat eine eigene Versionsnummer (siehe `terminal/firmware`).
 
+## 1.30.0 (2026-12-29)
+
+- **neu** (Kassenwart/Admin): Chip-Matrix mit Zuordnen per Tippen und „Chip am Terminal lesen“.
+
 ## 1.29.5 (2026-12-29)
 
 - **fix** (admin): Terminal-Firmware 2.0.0-pre13: Ein bekannter Chip direkt nach einem unbekannten (rote Meldung) wird sofort gebucht.

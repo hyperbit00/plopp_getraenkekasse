@@ -328,6 +328,7 @@ window.viewAdmin = async function (p) {
   if (p[0] === 'import') { if (!isKW()) throw new Error('Keine Berechtigung'); return adminImport(); }
   if (p[0] === 'requests') { if (!isUM()) throw new Error('Keine Berechtigung'); return adminRequests(); }
   if (p[0] === 'chips') { if (!isKW()) throw new Error('Keine Berechtigung'); return adminChips(); }
+  if (p[0] === 'chipmatrix') { if (!isKW()) throw new Error('Keine Berechtigung'); return adminChipMatrix(); }
   if (!isAdmin()) throw new Error('Nur für Server-Admins');
   if (p[0] === 'backups') return adminBackups();
   if (p[0] === 'terminal') return adminTerminal();
@@ -468,6 +469,81 @@ async function adminChips() {
     try { const x = await api('nfc_list'); if (sig(x) !== sig(j)) { j = x; draw(); } } catch (e) { /* naechster Versuch */ }
   }, 3000);
   return { el: [back('#/menu', 'Menü'), h('h2', { style: 'margin-bottom:0' }, '📟 Bekannte NFC-Chips'), h('div', { class: 'search' }, search), box], refresh };
+}
+
+
+// ---------- Chip-Matrix: Person x Chip (Kassenwart/Admin) ----------
+async function adminChipMatrix() {
+  const box = h('div'); let j = null, q = '';
+  const search = h('input', { type: 'search', placeholder: '🔍 Person oder Chip suchen …', oninput: () => { q = norm(search.value); draw(); } });
+  async function refresh(x) { j = x || await api('nfc_list'); draw(); }
+  const short = uid => uid.length > 8 ? uid.slice(0, 4) + '…' + uid.slice(-4) : uid;
+  // Dialog: Chip fuer eine Person waehlen (bekannte Chips) oder per Terminal einlesen
+  function pickDialog(m) {
+    const body = h('div'); let timer = null, close = null;
+    const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
+    const doAssign = (uid) => guard(async () => { await refresh(await api('nfc_assign', { uid, user_id: m.id })); stop(); close(); toast('✓ ' + m.name + ': Chip ' + uid + ' zugeordnet'); });
+    function menu() {
+      stop();
+      const known = j.chips.filter(c => !c.users.some(u => u.id === m.id));
+      const sel = h('select', {}, h('option', { value: '' }, 'Bekannten Chip wählen …'), known.map(c => h('option', { value: c.uid }, c.uid + (c.users.length ? ' · ' + c.users.map(u => u.name).join(', ') : ' · noch nicht zugeordnet'))));
+      put(body, [
+        h('p', { class: 'mute small', style: 'margin-top:0' }, 'Chip für ' + m.name + ' festlegen.'),
+        sel, h('div', { class: 'btns' }, h('button', { class: 'btn', onclick: () => { if (!sel.value) return toast('Bitte einen Chip wählen', { err: 1 }); confirm('Chip ' + sel.value + ' ' + m.name + ' zuordnen?') && doAssign(sel.value); } }, 'Zuordnen')),
+        h('hr'), h('button', { class: 'btn sec', style: 'width:100%', onclick: read }, '📟 Chip am Terminal lesen')]);
+    }
+    function read() {
+      stop();
+      const snap = new Map(j.chips.filter(c => c.seen).map(c => [c.uid, c.seen.last_seen + '|' + c.seen.cnt]));
+      put(body, [h('p', {}, h('b', {}, 'Bitte den Chip jetzt am Terminal auflegen …')), h('p', { class: 'mute small' }, 'Es werden neue, noch unbekannte Chips erkannt. Das Terminal muss online sein. Bereits zugeordnete Chips wählst du in der Liste.'),
+        h('div', { class: 'btns' }, h('button', { class: 'btn sec', onclick: menu }, 'Abbrechen'))]);
+      timer = setInterval(async () => {
+        if (!body.isConnected) { stop(); return; }
+        try {
+          const x = await api('nfc_list'); j = x;
+          const hit = x.chips.find(c => !c.users.length && c.seen && snap.get(c.uid) !== c.seen.last_seen + '|' + c.seen.cnt);
+          if (hit) {
+            stop();
+            put(body, [h('p', {}, 'Chip gefunden:'), h('p', {}, h('b', { style: 'font-family:monospace;font-size:1.2rem' }, hit.uid)),
+              h('p', {}, 'Soll dieser Chip ' + m.name + ' zugeordnet werden?'),
+              h('div', { class: 'btns' }, h('button', { class: 'btn', onclick: () => doAssign(hit.uid) }, 'Ja, zuordnen'), h('button', { class: 'btn sec', onclick: read }, 'Anderen Chip lesen'))]);
+          }
+        } catch (e) { /* naechster Versuch */ }
+      }, 1500);
+    }
+    menu();
+    close = modal('Chip zuweisen: ' + m.name, body, { onclose: stop });
+  }
+  function draw() {
+    const chips = j.chips.filter(c => c.users.length || c.seen);
+    const rows = j.members.filter(m => !q || norm(m.name).includes(q) || chips.some(c => norm(c.uid).includes(q) && c.users.some(u => u.id === m.id)));
+    const mark = (c, m) => {
+      const has = c.users.some(u => u.id === m.id);
+      return h('td', { style: 'text-align:center;padding:2px' }, h('button', { class: 'btn sm ' + (has ? '' : 'ghost'), style: 'min-width:34px;padding:2px 6px', title: has ? 'Zuordnung lösen' : 'Zuordnen', onclick: () => {
+        if (has) { if (confirm('Chip ' + c.uid + ' von ' + m.name + ' lösen?')) guard(async () => { await refresh(await api('nfc_remove', { uid: c.uid, user_id: m.id })); }); }
+        else if (confirm('Chip ' + c.uid + ' ' + m.name + ' zuordnen?')) guard(async () => { await refresh(await api('nfc_assign', { uid: c.uid, user_id: m.id })); toast('✓ Zugeordnet'); });
+      } }, has ? '✓' : '·'));
+    };
+    const without = j.members.filter(m => !chips.some(c => c.users.some(u => u.id === m.id))).length;
+    put(box, [
+      h('p', { class: 'mute small' }, j.members.length + ' Personen, ' + chips.filter(c => c.users.length).length + ' zugeordnete Chips' + (without ? ', ' + without + ' ohne Chip' : '') + '. ✓ antippen löst die Zuordnung, · ordnet zu. Neue Chips mit „+ Chip“ einlesen.'),
+      h('div', { class: 'tblwrap' }, h('table', { class: 'imp' },
+        h('thead', {}, h('tr', {}, h('th', { style: 'width:auto;padding-left:8px' }, 'Person'), chips.map(c => h('th', { style: 'text-align:center;font-family:monospace', title: c.uid + (c.users.length ? '' : ' (neu gesehen)') }, short(c.uid), c.users.length ? null : h('div', { class: 'tag by' }, 'neu'))), h('th', {}, ''))),
+        h('tbody', {}, rows.map(m => {
+          const mine = chips.filter(c => c.users.some(u => u.id === m.id)).length;
+          return h('tr', { class: mine ? '' : 'off' }, h('td', { style: 'width:auto;padding-left:8px;white-space:nowrap' }, m.name, mine ? null : h('span', { class: 'mute small' }, ' · kein Chip')),
+            chips.map(c => mark(c, m)), h('td', { style: 'white-space:nowrap' }, h('button', { class: 'btn sec sm', onclick: () => pickDialog(m) }, '+ Chip')));
+        })))),
+      chips.length ? null : h('p', { class: 'mute' }, 'Noch keine Chips bekannt.')]);
+  }
+  await refresh();
+  const sig = x => JSON.stringify(x.chips.map(c => [c.uid, c.users.map(u => u.id), c.seen ? c.seen.last_seen : 0]));
+  const poll = setInterval(async () => {
+    if (!box.isConnected) { clearInterval(poll); return; }
+    if (document.hidden || modalOpen() || box.contains(document.activeElement)) return;
+    try { const x = await api('nfc_list'); if (sig(x) !== sig(j)) { j = x; draw(); } } catch (e) { /* naechster Versuch */ }
+  }, 4000);
+  return { el: [back('#/menu', 'Menü'), h('h2', { style: 'margin-bottom:0' }, '🧩 Chip-Matrix'), h('div', { class: 'search' }, search), box], refresh };
 }
 
 // ---------- Benutzer-Import (CSV) ----------

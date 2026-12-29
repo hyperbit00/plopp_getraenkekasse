@@ -171,3 +171,6 @@ Das Terminal (ESP32 mit Touchdisplay und NFC-Leser) wird mit der Getränkekasse 
 4. Nicht mehr benötigte Terminals lassen sich löschen (Striche bleiben erhalten; ein aktives, online befindliches Gerät muss vorher deaktiviert werden).
 
 Hardware, Aufbau und Firmware: siehe [README](../README.md) und `terminal/`.
+
+### Chip-Matrix (Kassenwart/Admin)
+Menü → „🧩 Chip-Matrix“: Zeilen sind Personen, Spalten sind Chips. ✓ = zugeordnet. Antippen von · ordnet zu, Antippen von ✓ löst die Zuordnung (jeweils mit Rückfrage). Mit „+ Chip“ bei einer Person wählst du einen bekannten Chip oder liest einen neuen: „Chip am Terminal lesen“, Chip auflegen, die Seite zeigt ihn an, dann bestätigen. Erkannt werden neue, noch unbekannte Chips; das Terminal muss online sein.

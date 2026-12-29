@@ -214,6 +214,8 @@ Vor dem endgültigen Schließen einmal Strom anschließen und testen (Teil 3).
 | RDM6300 | 125 kHz: EM4100 | Kennung 10 Hexzeichen, zum Beispiel `36002CDF9F` |
 | F02DC-TTL | beide | wie PN532 und RDM6300 zusammen; die Firmware gibt die Kennungen im selben Format aus wie die Einzelmodule |
 
+**Getestet:** Ein Mifare-Classic-1K-Chip, der mit PN532 und RDM6300 zugeordnet wurde, wird am F02DC ohne Neuzuordnung erkannt und bucht normal. Bestehende 13,56-MHz-Chips bleiben also beim Umstieg auf Version 5 nutzbar. Bei 125-kHz-Chips ist das Kennungsformat gleich ausgelegt wie beim RDM6300, aber nicht mit einem Altchip einzeln geprüft.
+
 Beim ersten Auflegen eines **unbekannten** Chips zeigt das Terminal „Chip unbekannt“, und die Kennung erscheint in der Getränkekasse. Dort ordnet der Kassenwart sie einer Person zu (Menü → Bekannte NFC-Chips oder Chip-Matrix). Eine Person kann mehrere Chips haben, ein Chip auch mehrere Personen (zum Beispiel Vereins-Chip).
 
 **Weiter mit** [Teil 3: Terminal installieren und einrichten](03-Terminal-installieren.md).

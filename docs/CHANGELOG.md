@@ -2,9 +2,13 @@
 
 Sichtbare Änderungen der Web-App (Getränkekasse), neueste zuerst. Die Firmware des Terminals hat eine eigene Versionsnummer (siehe `terminal/firmware`).
 
+## 1.29.1 (2026-12-29)
+
+- **fix** (admin): Terminal-Firmware 2.0.0-pre10: F02DC liest Mifare-Chips (UID wie PN532) und 125-kHz-Chips (wie RDM6300).
+
 ## 1.29.0 (2026-12-29)
 
-- **neu** (admin): Terminal-Firmware 2.0.0-pre9: Kombimodul F02DC-TTL wird unterstützt (D0/TX an IO27, 9600 Baud, Telegramm `02 LEN CMD TYP ID.. XOR 03`).
+- **neu** (admin): Terminal-Firmware 2.0.0-pre9: Kombimodul F02DC-TTL wird unterstützt (D0/TX an IO27, 9600 Baud, Telegramm `02 LEN CMD ID.. XOR 03`).
 
 ## 1.28.6 (2026-12-29)
 

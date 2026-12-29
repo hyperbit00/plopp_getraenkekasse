@@ -5,7 +5,7 @@
 //   MAJOR = tiefgreifende Änderung/Umbau, MINOR = neue Funktion, PATCH = Fehlerbehebung/kleine Verbesserung.
 declare(strict_types=1);
 
-const APP_VERSION = '1.29.0';
+const APP_VERSION = '1.29.1';
 const APP_DATE = '2026-12-29';
 
 /**
@@ -14,6 +14,9 @@ const APP_DATE = '2026-12-29';
  */
 function app_changelog(): array {
     return [
+        ['version' => '1.29.1', 'date' => '2026-12-29', 'items' => [
+            ['fix', 'admin', 'Terminal-Firmware 2.0.0-pre10: F02DC-Kombimodul liest jetzt auch Mifare-Chips (UID wie beim PN532, z. B. B9A6183A). 125-kHz-Chips haben dasselbe Format wie am RDM6300 (z. B. 36002CDF9F), bereits zugewiesene Chips funktionieren also weiter.'],
+        ]],
         ['version' => '1.29.0', 'date' => '2026-12-29', 'items' => [
             ['neu', 'admin', 'Terminal-Firmware 2.0.0-pre9: Kombimodul F02DC-TTL (13,56 MHz + 125 kHz) wird unterstützt. Anschluss: VCC an 3V3, GND, D0/TX an IO27, 9600 Baud. Die Chip-ID besteht aus den ID-Bytes des Telegramms als Hex-Text. PN532 und RDM6300 arbeiten unverändert.'],
         ]],

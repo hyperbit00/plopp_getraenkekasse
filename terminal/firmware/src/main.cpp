@@ -30,7 +30,7 @@
 
 #include "config.h"
 #undef FW_VERSION                 // Version gehört zur Firmware, nicht zur (eigenen) config.h
-#define FW_VERSION "2.0.0-pre9"
+#define FW_VERSION "2.0.0-pre10"
 #if __has_include("plopp_sample_eigen.h")
 #include "plopp_sample_eigen.h"   // eigener Ton (nicht im Git), siehe terminal/tools/make_sample.py
 #else
@@ -1372,16 +1372,21 @@ static bool rdmPoll(String& uid) {
 }
 
 // ---- Kombimodul F02DC-TTL (13,56 MHz + 125 kHz, nur Sendeleitung D0/TX an IO27, 9600 Baud) ----
-// Telegramm (beobachtet): 02 | LEN | CMD | TYP | ID... | XOR | 03. LEN = Gesamtlaenge inkl. 02 und 03, XOR ueber LEN bis letztes ID-Byte.
-// Beispiel: 02 0A 02 36 00 2C DF 9F 52 03 -> ID 002CDF9F. Die ID wird als Hex-Text gebucht (8-20 Zeichen).
+// Telegramm (beobachtet): 02 | LEN | CMD | ID... | XOR | 03. LEN = Gesamtlaenge inkl. 02 und 03, XOR ueber LEN bis letztes ID-Byte.
+// Beispiele: 02 0A 02 36 00 2C DF 9F 52 03 (125 kHz) -> 36002CDF9F; 02 09 01 3A 18 A6 B9 35 03 (Mifare, rueckwaerts) -> B9A6183A. Die ID wird als Hex-Text gebucht (8-20 Zeichen).
 static bool f02Parse(const uint8_t* b, size_t n, String& uid, uint8_t& typ) {
-  if (n < 8 || b[0] != 0x02 || b[1] != n || b[n - 1] != 0x03) return false;
+  if (n < 7 || b[0] != 0x02 || b[1] != n || b[n - 1] != 0x03) return false;
   uint8_t x = 0;
   for (size_t i = 1; i <= n - 3; i++) x ^= b[i];
   if (x != b[n - 2]) return false;
-  typ = b[3];
+  typ = b[2];                                   // 0x01 = 13,56 MHz (Mifare), 0x02 = 125 kHz (EM4100)
   uid = "";
-  for (size_t i = 4; i <= n - 3; i++) { char c[3]; snprintf(c, sizeof(c), "%02X", b[i]); uid += c; }
+  char c[3];
+  if (typ == 0x01) {                            // Mifare: UID kommt rueckwaerts, wie der PN532 sie liefert drehen
+    for (size_t i = n - 3; i >= 3; i--) { snprintf(c, sizeof(c), "%02X", b[i]); uid += c; if (i == 3) break; }
+  } else {                                      // 125 kHz: 5 Byte wie beim RDM6300 (z. B. 36002CDF9F)
+    for (size_t i = 3; i <= n - 3; i++) { snprintf(c, sizeof(c), "%02X", b[i]); uid += c; }
+  }
   return uid.length() >= 8 && uid.length() <= 20;
 }
 static void f02Window(uint32_t ms) {

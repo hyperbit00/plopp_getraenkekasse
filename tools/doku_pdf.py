@@ -23,6 +23,24 @@ def chrome():
         if p: return p
     sys.exit('Chrome/Chromium nicht gefunden')
 
+GITHUB = 'https://github.com/hyperbit00/plopp_getraenkekasse/blob/main/'
+
+def links_umbiegen(t):
+    """Links zwischen den Teilen werden zu Sprüngen im PDF, alle anderen relativen Links (Handbuch, Verkabelung ...) zu GitHub-Adressen.
+    Sonst zeigen sie auf Pfade des Build-Rechners und der PDF-Betrachter meldet eine Sicherheitswarnung."""
+    h1 = re.findall(r'<h1 id="([^"]+)"', t)          # erste ist der Titel, danach je Teil eine
+    ids = {name: h1[i + 1] for i, name in enumerate(TEILE) if i + 1 < len(h1)}
+    def fix(m):
+        url = m.group(1)
+        if re.match(r'(https?:|mailto:|#)', url): return m.group(0)
+        datei, _, anker = url.partition('#')
+        datei = os.path.basename(datei)
+        if datei in ids: return 'href="#%s"' % (anker or ids[datei])
+        if anker and datei in ('HANDBUCH.md',): return 'href="%sdocs/%s#%s"' % (GITHUB, datei, anker)
+        pfad = os.path.normpath(os.path.join('docs', url.split('#')[0])).replace(os.sep, '/')
+        return 'href="%s%s"' % (GITHUB, pfad)
+    return re.sub(r'href="([^"]*)"', fix, t)
+
 def main():
     out = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'Plopp-Anleitung.pdf'))
     tmp = tempfile.mkdtemp()
@@ -36,7 +54,7 @@ def main():
                                '--metadata', 'lang=de', '-c', css, '-o', html] + quellen)
         t = open(html, encoding='utf-8').read()
         t = re.sub(r'<header id="title-block-header">.*?</header>', '', t, flags=re.S)
-        t = re.sub(r'\]\((?:\d\d-[^)]*\.md)\)', ']()', t)
+        t = links_umbiegen(t)
         open(html, 'w', encoding='utf-8').write(t)
         subprocess.check_call([chrome(), '--headless=new', '--no-sandbox', '--disable-gpu', '--allow-file-access-from-files',
                                '--no-pdf-header-footer', '--print-to-pdf=' + out, 'file://' + html])

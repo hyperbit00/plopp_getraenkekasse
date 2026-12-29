@@ -5,8 +5,8 @@
 //   MAJOR = tiefgreifende Änderung/Umbau, MINOR = neue Funktion, PATCH = Fehlerbehebung/kleine Verbesserung.
 declare(strict_types=1);
 
-const APP_VERSION = '1.28.3';
-const APP_DATE = '2026-12-17';
+const APP_VERSION = '1.28.4';
+const APP_DATE = '2026-12-29';
 
 /**
  * Änderungsprotokoll, neueste Version zuerst. Nur Änderungen, die für Benutzer relevant sind.
@@ -14,6 +14,9 @@ const APP_DATE = '2026-12-17';
  */
 function app_changelog(): array {
     return [
+        ['version' => '1.28.4', 'date' => '2026-12-29', 'items' => [
+            ['neu', 'admin', 'Terminal-Firmware 2.0.0-pre6: Vorbereitung für das Kombimodul F02DC-TTL (13,56 MHz + 125 kHz). Antwortet kein PN532, lauscht das Terminal an IO27 und zeigt die Rohdaten im Monitor und auf der NFC-Testseite. Gebucht wird damit noch nichts. PN532 und RDM6300 arbeiten unverändert.'],
+        ]],
         ['version' => '1.28.3', 'date' => '2026-12-17', 'items' => [
             ['fix', 'admin', 'Terminal-Firmware 2.0.0-pre5: Die WLAN-Suche am Terminal fand bei fehlendem WLAN oft nichts („Kein WLAN gefunden“). Die Verbindungsversuche pausieren jetzt während der Suche, und eine leere Suche wird bis zu 3-mal automatisch wiederholt.'],
         ]],

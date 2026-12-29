@@ -2,6 +2,10 @@
 
 Sichtbare Änderungen der Web-App (Getränkekasse), neueste zuerst. Die Firmware des Terminals hat eine eigene Versionsnummer (siehe `terminal/firmware`).
 
+## 1.28.4 (2026-12-29)
+
+- **neu** (admin): Terminal-Firmware 2.0.0-pre6: Vorbereitung für das Kombimodul F02DC-TTL. Antwortet kein PN532, lauscht das Terminal an IO27 und zeigt die Rohdaten im Monitor und auf der NFC-Testseite. Gebucht wird damit noch nichts.
+
 ## 1.28.3 (2026-12-17)
 
 - **fix** (admin): Terminal-Firmware 2.0.0-pre5: Die WLAN-Suche am Terminal fand bei fehlendem WLAN oft nichts („Kein WLAN gefunden“). Die Verbindungsversuche pausieren jetzt während der Suche, und eine leere Suche wird bis zu 3-mal automatisch wiederholt.

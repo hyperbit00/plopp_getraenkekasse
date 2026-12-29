@@ -30,7 +30,7 @@
 
 #include "config.h"
 #undef FW_VERSION                 // Version gehört zur Firmware, nicht zur (eigenen) config.h
-#define FW_VERSION "2.0.0-pre5"
+#define FW_VERSION "2.0.0-pre6"
 #if __has_include("plopp_sample_eigen.h")
 #include "plopp_sample_eigen.h"   // eigener Ton (nicht im Git), siehe terminal/tools/make_sample.py
 #else
@@ -1367,6 +1367,40 @@ static bool rdmPoll(String& uid) {
   return got;
 }
 
+// ---- Kombimodul F02DC-TTL (13,56 MHz + 125 kHz, nur Sendeleitung TXD an IO27) ----
+// Das Telegrammformat ist noch nicht ausgewertet: Die Firmware lauscht, wenn kein PN532 antwortet, abwechselnd mit
+// 9600 und 115200 Baud auf IO27 und zeigt die Rohbytes im Monitor ([F02] ...) und auf der NFC-Testseite. Gebucht wird damit noch nichts.
+static void f02Window(uint32_t ms) {
+  static bool alt = false;
+  uint32_t baud = alt ? 115200 : 9600;
+  alt = !alt;
+  Serial2.end();
+  Serial2.begin(baud, SERIAL_8N1, PIN_SDA, -1);
+  uint8_t buf[48]; size_t n = 0; uint32_t last = 0, t0 = millis();
+  auto flush = [&]() {
+    if (!n) return;
+    String h;
+    for (size_t i = 0; i < n; i++) { char b[4]; snprintf(b, sizeof(b), "%02X ", buf[i]); h += b; }
+    Serial.printf("[F02] %u Baud, %u Byte: %s\n", (unsigned)baud, (unsigned)n, h.c_str());
+    if (g_nfcTest) {
+      Lock l;
+      g_nd.live = String("F02 ") + baud + " Bd: " + h;
+      g_nd.liveN++;
+    }
+    n = 0;
+  };
+  while (millis() - t0 < ms) {
+    while (Serial2.available()) {
+      int c = Serial2.read();
+      if (n < sizeof(buf)) buf[n++] = (uint8_t)c;
+      last = millis();
+    }
+    if (n && millis() - last > 40) flush();
+    vTaskDelay(pdMS_TO_TICKS(5));
+  }
+  flush();
+}
+
 static void nfcTask(void*) {
   String lastUid;
   uint32_t lastSeen = 0, lastCheck = 0;
@@ -1395,7 +1429,7 @@ static void nfcTask(void*) {
     if (millis() - g_dbgLast < 4000) { vTaskDelay(pdMS_TO_TICKS(30)); continue; }   // Debug aktiv: normales Lesen pausiert
     if (g_nfcTest) {                                   // Testseite: Prüfung und jede Lesung anzeigen, nichts buchen
       if (g_nfcProbeReq) { g_nfcProbeReq = false; nfcProbe(); lastCheck = millis(); }
-      else if (!g_nfcOk) { if (now - lastCheck > 2000) { lastCheck = now; nfcInit(); } }
+      else if (!g_nfcOk) { if (now - lastCheck > 2000) { lastCheck = now; nfcInit(); if (!g_nfcOk) f02Window(1500); } }
       else {
         String uid; int st = -1;
         static uint8_t sweep = 0;                      // Testmodus: Verstärkung und Befehl reihum durchprobieren (Antenne evtl. schlecht abgestimmt)
@@ -1411,7 +1445,7 @@ static void nfcTask(void*) {
       continue;
     }
     if (!g_nfcOk) {
-      if (now - lastCheck > 5000) { lastCheck = now; nfcInit(); }
+      if (now - lastCheck > 5000) { lastCheck = now; nfcInit(); if (!g_nfcOk) f02Window(1500); }
       vTaskDelay(pdMS_TO_TICKS(200));
       continue;
     }

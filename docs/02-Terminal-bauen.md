@@ -29,13 +29,13 @@ Daran richten sich Modul und Gehäuse aus (Ordner in `terminal/case/`):
 
 | Version | Liest | Module | Gehäuse | Wann sinnvoll |
 |---|---|---|---|---|
-| **5** | beide | 1 Kombimodul F02DC-TTL | `v5_f02dc_kombimodul/`, etwa 170 mm lang | **Empfehlung für den Neubau.** Eine kleine Platine, nur 3 Leitungen, keine Widerstände. |
+| **5** | beide | 1 Kombimodul F02DC-TTL | `v5_f02dc_kombimodul/`, etwa 170 mm lang | **Empfehlung für den Neubau**, weil ein einziges Modul beide Chipsorten (13,56 MHz und 125 kHz) liest. Eine kleine Platine, nur 3 Leitungen, keine Widerstände. |
 | **1** | nur 13,56 MHz | PN532 (rotes NFC-Modul V3) | `v1_pn532_3v3/`, etwa 171 mm | Wenn nur 13,56-MHz-Chips im Einsatz sind und du das Modul schon hast. |
 | **2** | nur 125 kHz | RDM6300 mit Spule | `v2_rdm6300_5v/`, etwa 194 mm | Wenn nur alte 125-kHz-Chips im Einsatz sind. Braucht 5 V und einen Spannungsteiler. |
 | **3** | beide | PN532 und RDM6300 nebeneinander | `v3_pn532_rdm6300_nebeneinander/`, etwa 239 mm | Beide Frequenzen, wenn du beide Module schon hast. Langes Gehäuse. |
 | **4** | beide | PN532 und RDM6300, die Spule liegt vor dem PN532 | `v4_pn532_rdm6300_gestapelt/`, etwa 204 mm | Beide Frequenzen mit den Einzelmodulen, aber kompakter als Version 3. Mit Trennwand. |
 
-Kurz: **Nur eine Frequenz** → Version 1 oder 2. **Beide Frequenzen** → Version 5 (am einfachsten) oder 4 und 3 (mit zwei Einzelmodulen).
+Kurz: **Nur eine Frequenz** → Version 1 oder 2. **Beide Frequenzen** → **Version 5** (empfohlen: ein Modul liest beide Chipsorten, am einfachsten) oder 4 und 3, wenn du schon zwei Einzelmodule hast.
 
 Stand der Erprobung: Die Elektronik aller Varianten ist am echten Gerät getestet (PN532, RDM6300 gestapelt, F02DC). Die Gehäuse der Versionen 2 und 3 sind gerechnet und auf Fehler geprüft, aber nicht gedruckt. Drucke bei jeder Version zuerst die Passprobe (siehe unten).
 

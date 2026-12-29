@@ -99,7 +99,7 @@ Anmeldung im Webinterface des Terminals: „Mit Getränkekasse anmelden“ (Kass
 
 1. **NFC-Test (Funktioniert der Leser?):** Am Terminal im Admin-Menü „NFC-Test“ wählen (oder oben auf der Startseite das rote „NFC?“ antippen). Chip auflegen: Die Kennung erscheint. Es wird nichts gebucht. Bei einem Kombimodul (F02DC) zeigt die Seite die empfangenen Rohdaten.
 2. **Unbekannten Chip auflegen.** Das Terminal zeigt „Chip unbekannt“, und die Kennung erscheint in der Kasse.
-3. **Chip zuordnen:** Kassenwart oder Admin in der Kasse: **Menü → Chip-Matrix**. Zeilen sind Personen, Spalten sind Chips. Mit **„+ Chip“** bei einer Person wählst du einen bekannten Chip oder **„Chip am Terminal lesen“**: Chip auflegen, die Seite zeigt ihn an, dann bestätigen. Alternativ unter „Bekannte NFC-Chips“.
+3. **Chip zuordnen:** Kassenwart oder Admin in der Kasse: **Menü → Chip-Zuordnung**. Die Tabelle zeigt alle Personen mit ihrem Chip (NFC-Symbol durchgestrichen = noch kein Chip). Mit dem **Stift** öffnest du den Editor der Person: Dort wählst du einen bekannten Chip (Suche nach Hex oder Nummer) oder **„Chip am Terminal lesen“**: Chip auflegen, die Seite zeigt ihn an, dann bestätigen. Alternativ unter „Bekannte NFC-Chips“.
 4. **Testbuchung:** Zugeordneten Chip auflegen. Grüne Anzeige „+1 Strich“ (oder „+1 Freibier“) und der Plopp-Ton.
 
 Zum gefahrlosen Ausprobieren gibt es in der Kasse den **Testbenutzer**: Seine Buchungen sehen aus wie echte, werden aber nicht gespeichert.

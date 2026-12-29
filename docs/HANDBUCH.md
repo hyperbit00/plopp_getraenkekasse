@@ -172,5 +172,7 @@ Das Terminal (ESP32 mit Touchdisplay und NFC-Leser) wird mit der Getränkekasse 
 
 Hardware, Aufbau und Firmware: siehe [README](../README.md) und `terminal/`.
 
-### Chip-Matrix (Kassenwart/Admin)
-Menü → „🧩 Chip-Matrix“: Zeilen sind Personen, Spalten sind Chips. ✓ = zugeordnet. Antippen von · ordnet zu, Antippen von ✓ löst die Zuordnung (jeweils mit Rückfrage). Mit „+ Chip“ bei einer Person wählst du einen bekannten Chip oder liest einen neuen: „Chip am Terminal lesen“, Chip auflegen, die Seite zeigt ihn an, dann bestätigen. Erkannt werden neue, noch unbekannte Chips; das Terminal muss online sein.
+### Chip-Zuordnung (Kassenwart/Admin)
+Menü → „🧩 Chip-Zuordnung“ (früher Chip-Matrix): Eine Tabelle mit allen Personen und ihrem Chip. Das NFC-Symbol ist grün, wenn ein Chip zugeordnet ist, und durchgestrichen, wenn nicht. Daneben steht die Kennung des Chips in Hex, die Seriennummer in Klammern (wie auf gängigen Lesegeräten). Die Suche oben findet Personen und Chips nach Hex oder Nummer.
+
+Der Stift ✏️ öffnet den Editor einer Person: Dort lösen Sie zugeordnete Chips, suchen einen bekannten Chip (nach Hex oder Nummer) und ordnen ihn zu oder lesen einen neuen: „Chip am Terminal lesen“, Chip auflegen, die Seite zeigt ihn an, dann bestätigen. Erkannt werden neue, noch unbekannte Chips; das Terminal muss online sein. Chips können mehreren Personen zugeordnet sein, eine Person kann mehrere Chips haben.

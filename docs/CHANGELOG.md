@@ -2,6 +2,10 @@
 
 Sichtbare Änderungen der Web-App (Getränkekasse), neueste zuerst. Die Firmware des Terminals hat eine eigene Versionsnummer (siehe `terminal/firmware`).
 
+## 1.30.1 (2026-12-29)
+
+- **besser** (Kassenwart/Admin): Chip-Zuordnung statt Matrix: Tabelle mit Name, NFC-Symbol (durchgestrichen = kein Chip) und Chip-Kennung (Hex, Seriennummer in Klammern). Stift öffnet den Editor mit Chip-Suche (Hex oder Nummer) und „Chip am Terminal lesen“.
+
 ## 1.30.0 (2026-12-29)
 
 - **neu** (Kassenwart/Admin): Chip-Matrix mit Zuordnen per Tippen und „Chip am Terminal lesen“.

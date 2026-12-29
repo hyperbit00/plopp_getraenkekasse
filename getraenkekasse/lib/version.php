@@ -5,7 +5,7 @@
 //   MAJOR = tiefgreifende Änderung/Umbau, MINOR = neue Funktion, PATCH = Fehlerbehebung/kleine Verbesserung.
 declare(strict_types=1);
 
-const APP_VERSION = '1.30.0';
+const APP_VERSION = '1.30.1';
 const APP_DATE = '2026-12-29';
 
 /**
@@ -14,6 +14,9 @@ const APP_DATE = '2026-12-29';
  */
 function app_changelog(): array {
     return [
+        ['version' => '1.30.1', 'date' => '2026-12-29', 'items' => [
+            ['besser', 'kw', 'Chip-Zuordnung statt Matrix: eine Tabelle mit Name und zugeordnetem Chip (NFC-Symbol, durchgestrichen = kein Chip) samt Hex-Kennung und Seriennummer in Klammern. Der Stift öffnet den Editor: Chips lösen, bekannte Chips nach Hex oder Nummer suchen und zuordnen oder „Chip am Terminal lesen“. Die Darstellung bleibt bei vielen Chips übersichtlich.'],
+        ]],
         ['version' => '1.30.0', 'date' => '2026-12-29', 'items' => [
             ['neu', 'kw', 'Chip-Matrix (Menü → Bekannte NFC-Chips / Chip-Matrix): Übersicht Person × Chip mit Zuordnen und Lösen per Tippen. Pro Person „+ Chip“: bekannten Chip wählen oder „Chip am Terminal lesen“, dann Chip auflegen, die Seite zeigt ihn an und fragt, ob er zugeordnet werden soll.'],
         ]],

@@ -2,6 +2,10 @@
 
 Sichtbare Änderungen der Web-App (Getränkekasse), neueste zuerst. Die Firmware des Terminals hat eine eigene Versionsnummer (siehe `terminal/firmware`).
 
+## 1.28.5 (2026-12-29)
+
+- **fix** (admin): Terminal-Firmware 2.0.0-pre7: F02DC-Modul wird 4 statt 1,5 Sekunden am Stück abgehört, damit aufgelegte Chips nicht verpasst werden.
+
 ## 1.28.4 (2026-12-29)
 
 - **neu** (admin): Terminal-Firmware 2.0.0-pre6: Vorbereitung für das Kombimodul F02DC-TTL. Antwortet kein PN532, lauscht das Terminal an IO27 und zeigt die Rohdaten im Monitor und auf der NFC-Testseite. Gebucht wird damit noch nichts.

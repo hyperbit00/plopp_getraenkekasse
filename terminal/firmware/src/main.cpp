@@ -30,7 +30,7 @@
 
 #include "config.h"
 #undef FW_VERSION                 // Version gehört zur Firmware, nicht zur (eigenen) config.h
-#define FW_VERSION "2.0.0-pre6"
+#define FW_VERSION "2.0.0-pre7"
 #if __has_include("plopp_sample_eigen.h")
 #include "plopp_sample_eigen.h"   // eigener Ton (nicht im Git), siehe terminal/tools/make_sample.py
 #else
@@ -1429,7 +1429,7 @@ static void nfcTask(void*) {
     if (millis() - g_dbgLast < 4000) { vTaskDelay(pdMS_TO_TICKS(30)); continue; }   // Debug aktiv: normales Lesen pausiert
     if (g_nfcTest) {                                   // Testseite: Prüfung und jede Lesung anzeigen, nichts buchen
       if (g_nfcProbeReq) { g_nfcProbeReq = false; nfcProbe(); lastCheck = millis(); }
-      else if (!g_nfcOk) { if (now - lastCheck > 2000) { lastCheck = now; nfcInit(); if (!g_nfcOk) f02Window(1500); } }
+      else if (!g_nfcOk) { if (now - lastCheck > 2000) { lastCheck = now; nfcInit(); if (!g_nfcOk) f02Window(4000); } }
       else {
         String uid; int st = -1;
         static uint8_t sweep = 0;                      // Testmodus: Verstärkung und Befehl reihum durchprobieren (Antenne evtl. schlecht abgestimmt)
@@ -1445,7 +1445,7 @@ static void nfcTask(void*) {
       continue;
     }
     if (!g_nfcOk) {
-      if (now - lastCheck > 5000) { lastCheck = now; nfcInit(); if (!g_nfcOk) f02Window(1500); }
+      if (now - lastCheck > 5000) { lastCheck = now; nfcInit(); if (!g_nfcOk) f02Window(4000); }
       vTaskDelay(pdMS_TO_TICKS(200));
       continue;
     }

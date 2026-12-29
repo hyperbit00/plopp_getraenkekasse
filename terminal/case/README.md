@@ -21,8 +21,8 @@ Getestet: Der RDM6300 liest zuverlässig, wenn seine Spule zwischen Frontteil un
 - Verkabelung: `docs/VERKABELUNG.html`.
 
 ## Variante Einzelplatine F02DC-TTL (13,56 MHz + 125 kHz auf einer Platine)
-Platine etwa 41 x 23 mm, Gesamthöhe mit Stecker etwa 4 mm (aus Foto und Messschieber geschätzt, bitte nachmessen). Sie liegt mit der flachen Seite (ohne Bauteile) an der Front, die Bauteile zeigen nach hinten.
+Platine 41 x 22 mm, Höhe mit Stecker 4,1 mm (gemessen). Sie liegt mit der flachen Seite (ohne Bauteile) an der Front, die Bauteile zeigen nach hinten.
 - Dateien: `plopp_einzel_front.stl`, `plopp_einzel_lid.stl` (Länge etwa 170 mm, keine Trennwand nötig).
-- Erzeugt mit: `openscad -D rdm=false -D nfc_laenge=41 -D nfc_breite=23 -D nfc_dicke=4.2 -D nfc_lotfrei=false` (je mit `teil=gehaeuse` und `teil=deckel`).
+- Erzeugt mit: `openscad -D rdm=false -D nfc_laenge=41 -D nfc_breite=22 -D nfc_dicke=4.2 -D nfc_lotfrei=false` (je mit `teil=gehaeuse` und `teil=deckel`).
 - Anschluss: rot VCC an 3V3, schwarz GND, grün TXD an IO27 (3,3-V-Version, kein Spannungsteiler).
 - Die Firmware kann das Telegrammformat dieses Moduls noch nicht lesen (siehe Rohdaten-Test, folgt).

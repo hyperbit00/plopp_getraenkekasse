@@ -33,6 +33,7 @@ Die Getränkekasse braucht keine Hardware. Für das **Terminal** brauchst du imm
 Die Anleitung ist für Einsteiger geschrieben und führt von der Installation bis zum fertigen Terminal:
 
 1. [**Getränkekasse installieren und benutzen**](docs/01-Getraenkekasse-installieren.md): Webspace, Installation, erste Schritte, Funktionen
+   - [**Bildanleitung mit Screenshots**](docs/01a-Getraenkekasse-Bildanleitung.md): jede Seite und jede Einstellung der Getränkekasse erklärt
 2. [**Terminal bauen**](docs/02-Terminal-bauen.md): welche Chips, welche Module und welches Gehäuse (5 Versionen), Teileliste mit Einschmelzhülsen und Schrauben, Verkabelung mit Pin-Belegung, Zusammenbau
 3. [**Terminal installieren und einrichten**](docs/03-Terminal-installieren.md): Web-Flasher, Update oder Komplett, Kopplung, Chips zuordnen, Fehlersuche
 

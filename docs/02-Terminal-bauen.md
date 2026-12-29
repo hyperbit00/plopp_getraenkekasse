@@ -4,7 +4,7 @@ Das Terminal ist ein kleines Gerät mit Touchdisplay und Chip-Leser. Mitglieder 
 
 ![Fertiges Terminal](img/fotos/terminal-front.jpg)
 
-Alle Teile der Anleitung: [1 Getränkekasse](01-Getraenkekasse-installieren.md) · **2 Terminal bauen** · [3 Terminal installieren](03-Terminal-installieren.md)
+Alle Teile der Anleitung: [1 Getränkekasse](01-Getraenkekasse-installieren.md) · [1b Bildanleitung](01a-Getraenkekasse-Bildanleitung.md) · **2 Terminal bauen** · [3 Terminal installieren](03-Terminal-installieren.md)
 
 Das Terminal braucht eine laufende Getränkekasse (Teil 1) und WLAN am Aufstellort.
 

@@ -2,9 +2,10 @@
 
 Das ist die Grundlage des ganzen Projekts: eine **Bierliste als Web-App**. Alle Mitglieder machen ihre Striche am Handy (oder später am Terminal per Chip), der Kassenwart rechnet ab. Das Terminal (Teil 2 und 3) ist nur ein zusätzlicher Bedienweg und ganz optional. Du kannst also erst die Kasse in Betrieb nehmen und das Terminal später bauen.
 
-Alle drei Teile der Anleitung:
+Alle Teile der Anleitung:
 
 1. **Getränkekasse installieren und benutzen** (diese Seite)
+   - [Bildanleitung mit Screenshots: alle Funktionen und Einstellungen (Teil 1b)](01a-Getraenkekasse-Bildanleitung.md)
 2. [Terminal bauen: Teile, Chip-Wahl, Gehäuse, Verkabelung](02-Terminal-bauen.md)
 3. [Terminal installieren und einrichten (Web-Flasher, Update oder Komplett, Fehlersuche)](03-Terminal-installieren.md)
 
@@ -89,4 +90,4 @@ Die vollständige Beschreibung aller Funktionen steht im [Handbuch](HANDBUCH.md)
 
 Im Projekt liegt ein selbst erzeugter Platzhalter-Ton. Einen eigenen Ton legst du als `assets/plopp-eigen.mp3` auf den Webspace; er hat Vorrang und wird bei Updates nie überschrieben. Bitte nur Töne verwenden, deren Rechte du hast (Töne von Brauerei-Webseiten sind oft nur für den privaten Gebrauch erlaubt und gehören nicht in ein öffentliches Repository).
 
-**Weiter mit** [Teil 2: Terminal bauen](02-Terminal-bauen.md).
+**Weiter mit** der [Bildanleitung (Teil 1b)](01a-Getraenkekasse-Bildanleitung.md), die jede Seite und Einstellung mit Bildern erklärt, oder direkt mit [Teil 2: Terminal bauen](02-Terminal-bauen.md).

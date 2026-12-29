@@ -2,7 +2,7 @@
 
 Wenn das Gehäuse fertig ist (oder du erst einmal nur die Platine auf dem Tisch testest), kommt die Software auf den ESP32. Eine neue CYD-Platine ist „nackt“: Sie hat noch kein Plopp-Programm. Das musst du **einmal per USB-Kabel** aufspielen. Alle späteren Updates gehen dann ohne Kabel.
 
-Alle Teile der Anleitung: [1 Getränkekasse](01-Getraenkekasse-installieren.md) · [2 Terminal bauen](02-Terminal-bauen.md) · **3 Terminal installieren**
+Alle Teile der Anleitung: [1 Getränkekasse](01-Getraenkekasse-installieren.md) · [1b Bildanleitung](01a-Getraenkekasse-Bildanleitung.md) · [2 Terminal bauen](02-Terminal-bauen.md) · **3 Terminal installieren**
 
 ## Überblick in vier Schritten
 

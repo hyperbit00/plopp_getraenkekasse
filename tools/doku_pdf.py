@@ -6,13 +6,13 @@ import os, re, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, 'docs')
-TEILE = ['01-Getraenkekasse-installieren.md', '02-Terminal-bauen.md', '03-Terminal-installieren.md']
+TEILE = ['01-Getraenkekasse-installieren.md', '01a-Getraenkekasse-Bildanleitung.md', '02-Terminal-bauen.md', '03-Terminal-installieren.md']
 CSS = """
 body{font-family:'Segoe UI',Arial,sans-serif;font-size:11pt;line-height:1.45;color:#222;max-width:none}
 h1{font-size:20pt;margin-top:0;page-break-before:always} h1:first-of-type{page-break-before:avoid}
 h2{font-size:15pt;margin-top:1.4em;border-bottom:1px solid #ccc} h3{font-size:12.5pt}
 table{border-collapse:collapse;width:100%;margin:.6em 0;font-size:10pt} th,td{border:1px solid #bbb;padding:4px 6px;vertical-align:top} th{background:#eef}
-img{max-width:100%;max-height:300px;height:auto} code{background:#f0f0f4;padding:0 3px;border-radius:3px}
+img{max-width:100%;max-height:300px;height:auto} img[width]{max-height:none;width:30%;margin:0 1%} code{background:#f0f0f4;padding:0 3px;border-radius:3px}
 .titel{text-align:center;margin-top:30vh} .titel h1{font-size:30pt;page-break-before:avoid;border:0}
 @page{size:A4;margin:16mm}
 """

@@ -30,7 +30,7 @@
 
 #include "config.h"
 #undef FW_VERSION                 // Version gehört zur Firmware, nicht zur (eigenen) config.h
-#define FW_VERSION "2.0.0-pre13"
+#define FW_VERSION "2.0.0-pre14"
 #if __has_include("plopp_sample_eigen.h")
 #include "plopp_sample_eigen.h"   // eigener Ton (nicht im Git), siehe terminal/tools/make_sample.py
 #else
@@ -1745,6 +1745,54 @@ static void drawListHome() {
   drawList();
 }
 
+
+// Bildschirmschoner im abgedunkelten Zustand: schwarzer Hintergrund, kleine Plopp-Flaschen fallen herunter.
+// So bleiben keine festen Bildelemente (Menü, QR-Code) stehen (Nachbilder). Antippen oder ein Chip weckt das Terminal.
+#define SAV_N 7          // Anzahl Flaschen
+#define SAV_W 18         // Breite der Flasche
+#define SAV_H 36         // Höhe der Flasche
+#define SAV_TRAIL 6      // schwarze Zeilen über der Flasche (löschen die Spur, größer als die größte Fallgeschwindigkeit)
+static lgfx::LGFX_Sprite *g_savSpr = nullptr;
+static int16_t g_savX[SAV_N], g_savY[SAV_N]; static uint8_t g_savV[SAV_N];
+static uint32_t g_savLast = 0;
+static void savReset(int i, bool first) {
+  g_savX[i] = (int16_t)(esp_random() % (320 - SAV_W));
+  g_savY[i] = first ? -(int16_t)(esp_random() % 240) : -(int16_t)(SAV_H + SAV_TRAIL + esp_random() % 60);
+  g_savV[i] = 2 + esp_random() % 4;                       // 2 bis 5 Pixel je Bild
+}
+static void saverStart() {
+  lcd.fillScreen(TFT_BLACK);
+  if (!g_savSpr) g_savSpr = new lgfx::LGFX_Sprite(&lcd);
+  g_savSpr->setColorDepth(16);
+  if (!g_savSpr->createSprite(SAV_W, SAV_H + SAV_TRAIL)) { delete g_savSpr; g_savSpr = nullptr; return; }
+  const uint16_t GL = RGB(168, 100, 24), GL2 = RGB(214, 150, 56), CAP = RGB(232, 192, 64), LAB = RGB(240, 232, 208), INK = RGB(150, 40, 24);
+  g_savSpr->fillSprite(TFT_BLACK);
+  const int o = SAV_TRAIL;                                // Flasche beginnt unter der schwarzen Spur
+  g_savSpr->fillRoundRect(6, o + 3, 6, 11, 2, GL);        // Hals
+  g_savSpr->fillTriangle(6, o + 12, 12, o + 12, 17, o + 20, GL);
+  g_savSpr->fillTriangle(6, o + 12, 0, o + 20, 17, o + 20, GL);
+  g_savSpr->fillRoundRect(0, o + 18, 18, 18, 3, GL);      // Körper
+  g_savSpr->fillRect(2, o + 21, 2, 11, GL2);              // Glanz
+  g_savSpr->fillRoundRect(5, o, 8, 5, 1, CAP);            // Kronkorken
+  g_savSpr->fillRect(5, o + 23, 11, 8, LAB);              // Etikett
+  g_savSpr->fillRect(7, o + 26, 7, 2, INK);
+  for (int i = 0; i < SAV_N; i++) savReset(i, true);
+  g_savLast = 0;
+}
+static void saverStop() {
+  if (g_savSpr) { g_savSpr->deleteSprite(); delete g_savSpr; g_savSpr = nullptr; }
+}
+static void saverTick() {
+  if (!g_savSpr) return;
+  if (millis() - g_savLast < 33) return;                  // etwa 30 Bilder je Sekunde
+  g_savLast = millis();
+  for (int i = 0; i < SAV_N; i++) {
+    g_savY[i] += g_savV[i];
+    if (g_savY[i] > 240) { savReset(i, false); continue; }
+    g_savSpr->pushSprite(g_savX[i], g_savY[i] - SAV_TRAIL);
+  }
+}
+
 static void gotoHome() {
   g_mode = P_BOOK;
   g_adminId = 0;
@@ -2670,8 +2718,21 @@ void loop() {
   if (e.t != E_NONE && dimmed) { e.t = E_NONE; g_lastAct = now; }   // Display war abgedunkelt: Antippen weckt nur auf
   if (e.t != E_NONE) { g_lastAct = now; g_userMs = now; }
   {
-    bool wantDim = g_dimMs > 0 && since(g_lastAct) > g_dimMs;
-    if (wantDim != dimmed) { dimmed = wantDim; lcd.setBrightness(dimmed ? (uint8_t)((uint32_t)g_dimLvl * 255 / 100) : 255); }
+    bool wantDim = g_dimMs > 0 && since(g_lastAct) > g_dimMs && (dimmed || g_scr != S_BUSY);   // laufenden Auftrag nicht unterbrechen
+    if (wantDim != dimmed) {
+      dimmed = wantDim;
+      lcd.setBrightness(dimmed ? (uint8_t)((uint32_t)g_dimLvl * 255 / 100) : 255);
+      if (dimmed) {                                       // Bildschirmschoner: Admin-Sitzung beenden, feste Bildelemente ausblenden
+        if (g_scr != S_IDLE) { uint32_t la = g_lastAct; gotoHome(); g_lastAct = la; }
+        saverStart();
+      } else { saverStop(); drawHome(); }                 // Antippen: Startbildschirm wieder zeigen
+    }
+  }
+  if (dimmed) {
+    if (g_nfcHas) {                                       // Chip aufgelegt: aufwachen und den Chip wie sonst bearbeiten
+      g_lastAct = millis(); g_userMs = g_lastAct; dimmed = false;
+      saverStop(); lcd.setBrightness(255);
+    } else { saverTick(); delay(5); return; }              // sonst nur die fallenden Flaschen zeichnen
   }
   if (g_scr == S_IDLE && g_homeUndo && !undoActive()) drawHome();   // Rückgängig-Zeit abgelaufen: wieder Hinweistext
   if (e.t == E_SCROLL && (g_scr == S_HOME || g_scr == S_PICK)) {

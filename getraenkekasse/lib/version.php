@@ -5,7 +5,7 @@
 //   MAJOR = tiefgreifende Änderung/Umbau, MINOR = neue Funktion, PATCH = Fehlerbehebung/kleine Verbesserung.
 declare(strict_types=1);
 
-const APP_VERSION = '1.30.2';
+const APP_VERSION = '1.30.3';
 const APP_DATE = '2026-12-29';
 
 /**
@@ -14,6 +14,9 @@ const APP_DATE = '2026-12-29';
  */
 function app_changelog(): array {
     return [
+        ['version' => '1.30.3', 'date' => '2026-12-29', 'items' => [
+            ['neu', 'admin', 'Terminal-Firmware 2.0.0-pre14: Bildschirmschoner. Im abgedunkelten Zustand verschwinden alle festen Bildelemente (Menü, QR-Code, Flasche), stattdessen fallen kleine Plopp-Flaschen über den schwarzen Bildschirm (gegen Nachbilder). Eine offene Admin-Sitzung wird dabei beendet. Antippen oder ein aufgelegter Chip weckt das Terminal; ein Chip bucht dabei sofort.'],
+        ]],
         ['version' => '1.30.2', 'date' => '2026-12-29', 'items' => [
             ['besser', 'kw', 'Chip-Zuordnung: Im Editor einer Person erscheinen neue Chips, die gerade am Terminal aufgelegt werden, sofort in der Liste der bekannten Chips (ohne Neuladen). Neu gesehene Chips stehen oben, bei jedem Chip steht, wann er zuletzt gesehen wurde.'],
         ]],

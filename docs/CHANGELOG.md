@@ -2,6 +2,10 @@
 
 Sichtbare Änderungen der Web-App (Getränkekasse), neueste zuerst. Die Firmware des Terminals hat eine eigene Versionsnummer (siehe `terminal/firmware`).
 
+## 1.30.3 (2026-12-29)
+
+- **neu** (Admin): Terminal-Firmware 2.0.0-pre14: Bildschirmschoner. Im abgedunkelten Zustand verschwinden alle festen Bildelemente (Menü, QR-Code, Flasche), stattdessen fallen kleine Plopp-Flaschen über den schwarzen Bildschirm (gegen Nachbilder). Eine offene Admin-Sitzung wird dabei beendet. Antippen oder ein aufgelegter Chip weckt das Terminal; ein Chip bucht dabei sofort.
+
 ## 1.30.2 (2026-12-29)
 
 - **besser** (Kassenwart/Admin): Chip-Zuordnung: Neue Chips vom Terminal erscheinen im geöffneten Editor sofort in der Liste, neu gesehene stehen oben, mit „zuletzt gesehen“.

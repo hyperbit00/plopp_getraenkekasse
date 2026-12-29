@@ -124,7 +124,7 @@ Ein kleines Gerät (ESP32-2432S028 mit Touchdisplay + PN532-NFC-Leser) bucht Str
 ## v1.23.0: Rückgängig am Terminal, Abdunkeln (Firmware 1.5.0)
 - `terminal_api.php?a=undo` {c: Client-ID, u: Mitglied}: storniert den Strich dieses Terminals (created_by = Geräte-Benutzer, client_id oder `<id>-p`), nur bis 10 min nach dem Buchen, ohne Admin-PIN. Freibier geht zurück in den Bestand (`entry_void_core`). Antwort `{ok, open, fl}` oder `{ok:0, e:none|late}`.
 - Firmware: 30 s nach dem Buchen Knopf „Rückgängig“ (Ergebnis-Bildschirm, danach anstelle des Hinweistexts auf dem Startbildschirm). Liegt der Strich noch in der Warteschlange, wird er lokal gestrichen, sonst geht `undo` an den Server.
-- Pro Terminal in `cfg`: `dim` (Minuten, 0 = nie, Standard 3) und `dl` (Helligkeit in %, 5 bis 60, Standard 15). Erstes Antippen im abgedunkelten Zustand weckt nur auf.
+- Pro Terminal in `cfg`: `dim` (Minuten, 0 = nie, Standard 3) und `dl` (Helligkeit in %, 5 bis 60, Standard 15). Erstes Antippen im abgedunkelten Zustand weckt nur auf. Im abgedunkelten Zustand läuft ein Bildschirmschoner (schwarz, fallende Plopp-Flaschen, Firmware ab 2.0.0-pre14); eine offene Admin-Sitzung wird dabei beendet, ein aufgelegter Chip weckt und bucht sofort. Bei `dim` = 0 gibt es keinen Schoner.
 - Statusleiste: „N Striche warten“ wird bei Platzmangel zu „N warten“ bzw. „N“ gekürzt.
 
 ## v1.24.0: Töne (Firmware 1.6.0, Gehäuse mit Lautsprecher)

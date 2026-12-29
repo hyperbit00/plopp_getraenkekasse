@@ -15,7 +15,7 @@ if errorlevel 1 (
 echo === Firmware bauen (beim ersten Mal werden Toolchain und Bibliotheken geladen, das dauert einige Minuten) ===
 %PIO% run
 if errorlevel 1 (echo.
- echo FEHLER beim Bauen. Meldung bitte kopieren und an Claude schicken.
+ echo FEHLER beim Bauen. Meldung bitte kopieren und im Projekt auf GitHub melden (Issues).
  pause
  exit /b 1)
 copy /y ".pio\build\plopp\firmware.bin" "..\firmware_update.bin" >nul

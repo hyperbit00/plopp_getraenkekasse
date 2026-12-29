@@ -3,7 +3,7 @@
 <title>Plopp-Terminal: Verkabelung</title>
 <style>body{font-family:Segoe UI,Arial,sans-serif;max-width:1000px;margin:0 auto;padding:16px;color:#222;line-height:1.5}img{max-width:100%;height:auto;border:1px solid #ddd;border-radius:6px}h1,h2{margin-top:1.4em}code{background:#f3f3f3;padding:1px 4px;border-radius:3px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 10px}@media print{h2{break-before:page}h1{break-before:avoid}}</style></head><body>
 <h1>Plopp-Terminal: Verkabelung</h1>
-<p>Alle Bilder sind eigene Zeichnungen. Die Seite lässt sich über „Drucken → Als PDF speichern“ als PDF ablegen.</p>
+<p>Die Zeichnungen sind selbst erstellt, die Fotos eigene Aufnahmen. Die Seite lässt sich über „Drucken → Als PDF speichern“ als PDF ablegen.</p>
 <h2>1. Übersicht</h2>
 <img src="img/verdrahtung-uebersicht.svg" alt="Übersicht">
 <h2>2. PN532 (13,56 MHz) im UART-Modus</h2>
@@ -20,4 +20,22 @@
 <li>Test: <code>monitor.bat</code> zeigt beim Auflegen eines Chips <code>[RDM] Chip &lt;Code&gt;</code>.</li>
 <li>Lage der Spule im Gehäuse: zwischen Frontteil und PN532, getrennt durch die Trennwand (Version 4, siehe <code>terminal/case/README.md</code>).</li>
 </ul>
+<h2>4. F02DC-TTL Kombimodul (13,56 MHz und 125 kHz, Version 5)</h2>
+<img src="img/f02dc-uart.svg" alt="F02DC-TTL">
+<table><tr><th>F02DC (Stecker)</th><th>CYD (Buchse CN1)</th></tr><tr><td>VCC</td><td>3V3</td></tr><tr><td>GND</td><td>GND</td></tr><tr><td>D0 / TX</td><td>IO27</td></tr><tr><td>NC, D1</td><td>frei lassen</td></tr></table>
+<ul>
+<li>Nur die <b>3,3-V-Version</b> (Aufdruck DC3-3VTTL-F02DC) mit UART-Ausgang verwenden. Kein Spannungsteiler nötig.</li>
+<li>Das Modul sendet nur; 9600 Baud. Es piept beim Lesen selbst.</li>
+<li>Die Reihenfolge der Pins am Stecker vor dem Anschließen mit dem Platinen-Aufdruck vergleichen, Kabelfarben sind nicht genormt.</li>
+</ul>
+<h2>5. Die Buchsen der CYD-Platine</h2>
+<table><tr><th>Buchse</th><th>Pins in Reihenfolge der Beschriftung</th><th>Verwendung</th></tr>
+<tr><td>CN1 (4-polig)</td><td>3V3, IO27, IO22, GND</td><td>PN532, F02DC</td></tr>
+<tr><td>P3 (4-polig)</td><td>IO21, IO22, IO35, GND</td><td>RDM6300-Signal an IO35</td></tr>
+<tr><td>Serial (4-polig)</td><td>VIN, TX, RX, GND</td><td>5 V (VIN) für den RDM6300</td></tr>
+<tr><td>SPEAK (2-polig)</td><td>Lautsprecher</td><td>Polung egal</td></tr></table>
+<p><img src="img/fotos/cyd-stecker-cn1-p3.jpg" alt="CN1 und P3" height="220"> <img src="img/fotos/cyd-stecker-serial.jpg" alt="Serial" height="220"> <img src="img/fotos/f02dc-angeschlossen.jpg" alt="F02DC angeschlossen" height="220"></p>
+<h2>Alle Module im Überblick</h2>
+<img src="img/fotos/uebersicht-alle-module.jpg" alt="Alle Module" style="max-width:420px">
+<p>Von oben: RDM6300 mit Spule, PN532, CYD-Platine, F02DC.</p>
 </body></html>

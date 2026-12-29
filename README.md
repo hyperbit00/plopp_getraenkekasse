@@ -3,7 +3,17 @@
 Bierliste/Getränkekasse als Web-App (PHP + SQLite, installierbar als PWA) und dazu das **Plopp-Terminal**:
 ein ESP32-Touch-Terminal mit NFC-/RFID-Leser, an dem Striche per Chip gebucht werden.
 
-> Status: in Vorbereitung (privates Repo). Vor dem Veröffentlichen wird alles noch einmal geprüft.
+![Plopp-Terminal](docs/img/fotos/terminal-front.jpg)
+
+## Anleitung zum Nachbauen
+
+Die Anleitung ist für Einsteiger geschrieben und führt von der Installation bis zum fertigen Terminal:
+
+1. [**Getränkekasse installieren und benutzen**](docs/01-Getraenkekasse-installieren.md): Webspace, Installation, erste Schritte, Funktionen
+2. [**Terminal bauen**](docs/02-Terminal-bauen.md): welche Chips, welche Module und welches Gehäuse (5 Versionen), Teileliste mit Einschmelzhülsen und Schrauben, Verkabelung mit Pin-Belegung, Zusammenbau
+3. [**Terminal installieren und einrichten**](docs/03-Terminal-installieren.md): Web-Flasher, Update oder Komplett, Kopplung, Chips zuordnen, Fehlersuche
+
+Dazu: der **[Web-Flasher](https://hyperbit00.github.io/plopp_getraenkekasse/)** (Terminal-Programm direkt aus dem Browser aufspielen), die gesamte Anleitung als **[PDF](https://hyperbit00.github.io/plopp_getraenkekasse/Plopp-Anleitung.pdf)** und die [Verkabelungsbilder](docs/VERKABELUNG.html).
 
 ## Aufbau
 
@@ -13,23 +23,13 @@ ein ESP32-Touch-Terminal mit NFC-/RFID-Leser, an dem Striche per Chip gebucht we
 | `terminal/firmware/` | ESP32-Firmware (PlatformIO) |
 | `terminal/case/` | 3D-Druck-Gehäuse: 5 Versionen in Unterordnern, Master-SCAD im Ordner |
 | `terminal/API.md` | Schnittstelle Terminal ↔ Server |
-| `docs/` | [Handbuch](docs/HANDBUCH.md), [technische Doku](docs/ENTWICKLUNG.md), [Änderungsprotokoll](docs/CHANGELOG.md), Bilder |
+| `docs/` | Anleitung (Teil 1 bis 3), [Handbuch](docs/HANDBUCH.md), [technische Doku](docs/ENTWICKLUNG.md), [Änderungsprotokoll](docs/CHANGELOG.md), Bilder, Web-Flasher-Seite |
 
-## Getränkekasse installieren
+## Kurzfassung
 
-1. Ordner `getraenkekasse/` auf den Webspace hochladen (PHP 8 mit `pdo_sqlite`, HTTPS).
-2. `config.example.php` als `config.php` kopieren, `canonical_url` eintragen.
-3. `install.php` im Browser aufrufen und den ersten Admin anlegen. Danach `install.php` löschen.
+**Getränkekasse:** `getraenkekasse.zip` aus dem [neuesten Release](https://github.com/hyperbit00/plopp_getraenkekasse/releases/latest) auf den Webspace laden (PHP 8 mit `pdo_sqlite`, HTTPS), `config.example.php` als `config.php` kopieren, `install.php` aufrufen und den ersten Admin anlegen, danach `install.php` löschen. Genaue Schritte: [Teil 1](docs/01-Getraenkekasse-installieren.md).
 
-Datenbank und Sicherungen liegen unter `data/` (per `.htaccess` gesperrt). Besser: `db_path` außerhalb des Web-Roots legen.
-
-## Terminal bauen
-
-1. Hardware: ESP32-2432S028 („CYD“), PN532 (UART-Modus) und optional RDM6300. Gehäuse aus `terminal/case/`.  Verkabelung mit Bildern: `docs/VERKABELUNG.html`.
-2. `terminal/firmware/src/config.example.h` als `config.h` kopieren (macht `bauen.bat` automatisch).
-3. Terminal flashen. Ohne WLAN-Daten öffnet es das Setup-WLAN „Plopp-Terminal-Setup“ (Passwort steht auf dem Display, Seite `http://192.168.4.1`). Dort WLAN eintragen.
-4. In der Getränkekasse unter Server-Admin → Plopp-Terminal ein Terminal anlegen: Es erscheint ein **Kopplungscode** (15 Minuten gültig). Im Webinterface des Terminals unter „Mit Getränkekasse koppeln“ die Adresse der Getränkekasse und den Code eingeben. Der Geräteschlüssel wird dabei automatisch erzeugt und nur im Terminal gespeichert.
-5. `bauen.bat`, dann `flashen.bat`.
+**Terminal:** Version wählen (Chips: 13,56 MHz, 125 kHz oder beide), Gehäuse aus `terminal/case/` drucken, Module nach [Teil 2](docs/02-Terminal-bauen.md) verkabeln, mit dem [Web-Flasher](https://hyperbit00.github.io/plopp_getraenkekasse/) aufspielen, WLAN eintragen und per Code mit der Getränkekasse koppeln ([Teil 3](docs/03-Terminal-installieren.md)).
 
 ## Eigener Plopp-Ton
 

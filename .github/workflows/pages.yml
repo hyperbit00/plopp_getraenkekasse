@@ -1,0 +1,76 @@
+name: Web-Flasher und Anleitung (GitHub Pages)
+
+# Veröffentlicht den Web-Flasher (ESP Web Tools) und die Anleitung als PDF auf GitHub Pages.
+# Einmalig nötig: Repository → Settings → Pages → Source: "GitHub Actions".
+# Läuft nach jedem erfolgreichen Release und wenn Flasher oder Anleitung geändert werden.
+on:
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - docs/flasher/**
+      - docs/0*.md
+      - docs/img/**
+      - tools/doku_pdf.py
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Neuestes Release holen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p rel site
+          gh release download --repo "$GITHUB_REPOSITORY" --dir rel \
+            --pattern 'plopp-terminal-komplett.bin' --pattern 'manifest.json'
+          ls -la rel
+
+      - name: Flasher zusammenstellen
+        run: |
+          cp docs/flasher/index.html site/index.html
+          cp rel/plopp-terminal-komplett.bin site/
+          python3 - <<'PY'
+          import json
+          m = json.load(open('rel/manifest.json'))
+          json.dump({
+              "name": "Plopp-Terminal",
+              "version": m.get("fw_version", "?"),
+              "new_install_prompt_erase": True,
+              "builds": [{"chipFamily": "ESP32",
+                          "parts": [{"path": "plopp-terminal-komplett.bin", "offset": 0}]}]
+          }, open('site/manifest.json', 'w'), indent=2)
+          PY
+          cat site/manifest.json
+
+      - name: Anleitung als PDF
+        continue-on-error: true
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq pandoc
+          python3 tools/doku_pdf.py site/Plopp-Anleitung.pdf
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

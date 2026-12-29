@@ -134,3 +134,7 @@ Ein kleines Gerät (ESP32-2432S028 mit Touchdisplay + PN532-NFC-Leser) bucht Str
 ## v1.25.0: Klangarten und Testton (Firmware 1.7.0)
 - Pro Terminal in `cfg` zusätzlich: `st` (Klangart 0 bis 5: Plopp, Einfach, Glocke, Klick, Melodie, Zwitschern; `TERMINAL_SOUND_STYLES`), und die Testton-Felder `tst` (Zähler), `tt` (Klangart), `tv` (Lautstärke), `tk` (Art: 0 Buchung, 1 Fehler, 2 Rückgängig). Aktion `terminal_test` zählt `tst` hoch und erhöht `cfg_rev`; das Terminal spielt den Ton beim nächsten Abgleich einmal (merkt sich `tst` im Flash, spielt nach einem Neustart nichts nach). `terminal_cfg` behält die Testton-Felder.
 - Firmware: Plopp-Sample (`plopp_sample.h`, erzeugt mit `terminal/tools/make_sample.py` aus assets/plopp.mp3, 11 kHz 8 Bit) über den eingebauten DAC, nur Kanal GPIO 26 (GPIO 25 ist der Touch-Takt, darf nicht in den DAC-Modus), die anderen Klangarten als Tonfolgen über LEDC.
+
+## Web-Flasher und Anleitung (GitHub Pages)
+
+`docs/flasher/index.html` ist eine Seite mit dem ESP-Web-Tools-Knopf. Der Workflow `.github/workflows/pages.yml` holt nach jedem Release `plopp-terminal-komplett.bin` und `manifest.json` (Firmware-Version), erzeugt daraus das Manifest für ESP Web Tools (Offset 0, Komplett-Abbild), baut aus `docs/01…03` per `tools/doku_pdf.py` (pandoc und Chrome) das PDF und veröffentlicht alles auf GitHub Pages. Einmalig nötig: Repository → Settings → Pages → Source „GitHub Actions“. Der Web-Flasher spielt bewusst die Komplett-Datei auf (Erstinstallation, löscht die Einstellungen); Updates laufen über `plopp-terminal-update.bin`.

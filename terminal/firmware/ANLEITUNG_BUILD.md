@@ -17,7 +17,7 @@ Diese Schritte gelten für Windows. Alle Skripte liegen in diesem Ordner (`termi
 1. **`bauen.bat` starten.**
 2. Beim ersten Mal werden Toolchain und Bibliotheken geladen. Das dauert einige Minuten, bitte warten.
 3. Bei Erfolg steht "Fertig" im Fenster. Die fertige Datei liegt dann als `terminal\firmware_update.bin` im Ordner darüber.
-4. Bei einem Fehler: Meldung kopieren oder fotografieren und an Claude schicken.
+4. Bei einem Fehler: Meldung kopieren oder fotografieren und im Projekt auf GitHub melden (Issues).
 
 ## Erstes Flashen per USB (zwingend nötig)
 
@@ -42,7 +42,7 @@ Nur das erste Flashen muss per USB erfolgen, weil dabei die Partitionen für sp�
 | "Python fehlt" | Python installieren (siehe oben), Skript erneut starten |
 | "Connecting..." hängt | BOOT-Taste halten, anderes USB-Kabel oder anderen USB-Anschluss probieren |
 | Kein COM-Port gefunden | Treiber für den USB-Chip (CH340 oder CP210x) installieren |
-| Fehler beim Bauen | Meldung an Claude schicken |
+| Fehler beim Bauen | Meldung im Projekt auf GitHub melden (Issues) |
 
 ## NFC-Test (wenn das Modul nicht erkannt wird)
 Oben auf der Startseite steht rot "NFC?", solange das Modul nicht antwortet. Dieses "NFC?" antippen (oder im Admin-Menü "NFC-Test" wählen). Die Testseite zeigt:

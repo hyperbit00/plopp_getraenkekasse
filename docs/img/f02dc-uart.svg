@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 446" width="980" height="446" role="img" aria-label="F02DC-TTL-Kombimodul anschließen">
+<rect width="980" height="446" fill="#ffffff"/>
+<style>text{font-family:Segoe UI,Arial,sans-serif;fill:#222} .t{font-size:22px;font-weight:700} .s{font-size:14px} .b{font-size:15px;font-weight:600} .m{font-size:13px;fill:#555} .w{fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}</style>
+<text x="24" y="36" class="t">F02DC-TTL-Kombimodul (3,3-V-Version) anschließen</text>
+<rect x="30" y="80" width="330" height="290" rx="8" fill="#c8e6c9" stroke="#2e7d32" stroke-width="2"/>
+<text x="195" y="110" class="b" text-anchor="middle">F02DC-TTL (grüne Platine, 41 x 22 mm)</text>
+<text x="195" y="130" class="m" text-anchor="middle">Stecker, Beschriftung von oben nach unten</text>
+<rect x="334" y="161" width="26" height="18" fill="#222"/><text x="324" y="175" class="s" text-anchor="end">NC (frei lassen)</text>
+<rect x="334" y="201" width="26" height="18" fill="#222"/><text x="324" y="215" class="s" text-anchor="end">GND</text>
+<rect x="334" y="241" width="26" height="18" fill="#222"/><text x="324" y="255" class="s" text-anchor="end">D0 / TX  (Daten)</text>
+<rect x="334" y="281" width="26" height="18" fill="#bbb"/><text x="324" y="295" class="s" text-anchor="end">D1 (nicht benutzt)</text>
+<rect x="334" y="321" width="26" height="18" fill="#222"/><text x="324" y="335" class="s" text-anchor="end">VCC (3,3 V)</text>
+<rect x="660" y="80" width="290" height="290" rx="8" fill="#e3f2fd" stroke="#1565c0" stroke-width="2"/>
+<text x="805" y="110" class="b" text-anchor="middle">ESP32-2432S028 (CYD)</text>
+<text x="805" y="130" class="m" text-anchor="middle">Stecker CN1 (4-polig), von oben nach unten</text>
+<text x="690" y="175" class="s">3V3</text>
+<text x="690" y="215" class="s">IO27  (Empfang RX)</text>
+<text x="690" y="255" class="s">IO22  (bleibt frei)</text>
+<text x="690" y="295" class="s">GND</text>
+<path d="M360 330 C 500 330 560 170 660 170" class="w" stroke="#c62828"/>
+<path d="M360 250 C 500 250 560 210 660 210" class="w" stroke="#2e7d32"/>
+<path d="M360 210 C 480 210 540 290 660 290" class="w" stroke="#222"/>
+<text x="30" y="392" class="m">Rot = VCC an 3V3, schwarz = GND an GND, grün = D0/TX an IO27. Nur drei Leitungen, das Modul sendet nur.</text>
+<text x="30" y="412" class="m">Keine Spannungsteiler nötig (3,3 V). Nur die 3,3-V-Version verwenden (Aufdruck „DC3-3VTTL-F02DC“).</text>
+<text x="30" y="432" class="m">Pin-Reihenfolge vor dem Anschließen mit dem Aufdruck auf der Platine vergleichen.</text>
+</svg>

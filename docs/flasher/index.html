@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plopp-Terminal: Web-Flasher</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;max-width:760px;margin:0 auto;padding:20px;color:#222;line-height:1.55}
+h1{margin-bottom:4px} .sub{color:#555;margin-top:0}
+.box{border:1px solid #ccd;border-radius:10px;padding:16px;margin:18px 0;background:#f7f9fc}
+.warn{background:#fff6e5;border-color:#e6c27a}
+esp-web-install-button button{font-size:18px;padding:12px 22px;border:0;border-radius:8px;background:#1565c0;color:#fff;cursor:pointer}
+code{background:#eef;padding:1px 5px;border-radius:4px}
+li{margin:4px 0}
+</style>
+<script type="module" src="https://unpkg.com/esp-web-tools@10.1.1/dist/web/install-button.js?module"></script>
+</head><body>
+<h1>Plopp-Terminal: Web-Flasher</h1>
+<p class="sub">Spielt das Terminal-Programm per USB auf eine neue ESP32-2432S028-Platine („CYD“). Aktuelle Version: <b id="ver">wird geladen …</b></p>
+
+<div class="box">
+<esp-web-install-button manifest="manifest.json">
+  <button slot="activate">Terminal installieren</button>
+  <span slot="unsupported">Dieser Browser kann das nicht. Bitte <b>Chrome oder Edge</b> am PC oder Mac verwenden (nicht Firefox, nicht Safari, nicht am Handy).</span>
+  <span slot="not-allowed">Der Zugriff auf USB braucht eine HTTPS-Seite.</span>
+</esp-web-install-button>
+</div>
+
+<h2>So geht es</h2>
+<ol>
+<li>Platine mit einem <b>USB-Datenkabel</b> (kein reines Ladekabel) an den PC anschließen.</li>
+<li>Auf <b>„Terminal installieren“</b> klicken und den Anschluss der Platine wählen (meist „USB“, „CH340“ oder „CP210x“).</li>
+<li>Bei neuer Platine die Frage „Gerät löschen?“ mit <b>ja</b> beantworten.</li>
+<li>Warten (ein bis zwei Minuten). Danach startet das Terminal neu und öffnet das WLAN <code>Plopp-Terminal-Setup</code>.</li>
+<li>Weiter mit der Einrichtung: WLAN eintragen, mit der Getränkekasse koppeln (siehe Anleitung Teil 3).</li>
+</ol>
+<div class="box warn"><b>Hängt bei „Connecting…“?</b> BOOT-Taste auf der Platine gedrückt halten, bis es weitergeht. Anderes Kabel oder anderen USB-Anschluss probieren. Erscheint kein Anschluss, fehlt der Treiber (CH340 oder CP210x).</div>
+<div class="box warn"><b>Wichtig:</b> Der Web-Flasher schreibt das <b>komplette</b> Abbild (Bootloader, Partitionen, Programm). Gespeicherte Einstellungen (WLAN, Kopplung) gehen dabei verloren. Für ein <b>Update</b> eines laufenden Terminals nimmst du stattdessen die Update-Datei (Webinterface des Terminals oder „Firmware installieren“ in der Getränkekasse), ganz ohne Kabel.</div>
+
+<h2>Anleitung</h2>
+<ul>
+<li><a href="Plopp-Anleitung.pdf">Komplette Anleitung als PDF</a></li>
+<li><a href="https://github.com/hyperbit00/plopp_getraenkekasse/blob/main/docs/01-Getraenkekasse-installieren.md">Teil 1: Getränkekasse installieren</a></li>
+<li><a href="https://github.com/hyperbit00/plopp_getraenkekasse/blob/main/docs/02-Terminal-bauen.md">Teil 2: Terminal bauen</a></li>
+<li><a href="https://github.com/hyperbit00/plopp_getraenkekasse/blob/main/docs/03-Terminal-installieren.md">Teil 3: Terminal installieren</a></li>
+<li><a href="https://github.com/hyperbit00/plopp_getraenkekasse/releases/latest">Releases (alle Dateien)</a></li>
+</ul>
+<script>
+fetch('manifest.json').then(r=>r.json()).then(m=>{document.getElementById('ver').textContent=m.version}).catch(()=>{document.getElementById('ver').textContent='unbekannt'});
+</script>
+</body></html>

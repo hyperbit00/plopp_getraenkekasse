@@ -2,6 +2,10 @@
 
 Sichtbare Änderungen der Web-App (Getränkekasse), neueste zuerst. Die Firmware des Terminals hat eine eigene Versionsnummer (siehe `terminal/firmware`).
 
+## 1.29.5 (2026-12-29)
+
+- **fix** (admin): Terminal-Firmware 2.0.0-pre13: Ein bekannter Chip direkt nach einem unbekannten (rote Meldung) wird sofort gebucht.
+
 ## 1.29.4 (2026-12-29)
 
 - **besser** (Kassenwart): Bekannte NFC-Chips lädt neu gesehene Chips automatisch nach (alle 3 Sekunden).

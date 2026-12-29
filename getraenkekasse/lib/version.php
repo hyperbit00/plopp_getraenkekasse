@@ -5,7 +5,7 @@
 //   MAJOR = tiefgreifende Änderung/Umbau, MINOR = neue Funktion, PATCH = Fehlerbehebung/kleine Verbesserung.
 declare(strict_types=1);
 
-const APP_VERSION = '1.29.4';
+const APP_VERSION = '1.29.5';
 const APP_DATE = '2026-12-29';
 
 /**
@@ -14,6 +14,9 @@ const APP_DATE = '2026-12-29';
  */
 function app_changelog(): array {
     return [
+        ['version' => '1.29.5', 'date' => '2026-12-29', 'items' => [
+            ['fix', 'admin', 'Terminal-Firmware 2.0.0-pre13: Nach einem unbekannten Chip (roter Bildschirm) wird ein direkt danach aufgelegter bekannter Chip sofort gebucht, statt ignoriert zu werden.'],
+        ]],
         ['version' => '1.29.4', 'date' => '2026-12-29', 'items' => [
             ['besser', 'kw', 'Bekannte NFC-Chips: Am Terminal neu aufgelegte, noch unbekannte Chips erscheinen jetzt von selbst in der Liste (Aktualisierung alle 3 Sekunden), ohne dass man die Seite neu laden muss.'],
         ]],

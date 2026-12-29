@@ -30,7 +30,7 @@
 
 #include "config.h"
 #undef FW_VERSION                 // Version gehört zur Firmware, nicht zur (eigenen) config.h
-#define FW_VERSION "2.0.0-pre12"
+#define FW_VERSION "2.0.0-pre13"
 #if __has_include("plopp_sample_eigen.h")
 #include "plopp_sample_eigen.h"   // eigener Ton (nicht im Git), siehe terminal/tools/make_sample.py
 #else
@@ -1544,6 +1544,7 @@ static bool g_resFree = false;
 static String g_msg1, g_msg2;
 static uint16_t g_msgCol = C_BLUE;
 static uint32_t g_msgUntil = 0;
+static volatile bool g_msgChip = false;     // Meldung "Chip unbekannt": ein weiterer Chip darf sie sofort ablösen
 static Screen g_msgNext = S_HOME;
 
 static String g_lastUid;
@@ -1792,6 +1793,7 @@ static void drawConfirm() {
 
 static void showMsg(const String& a, const String& b, uint16_t col, uint32_t ms, Screen next) {
   if (col == C_RED) sndEvt(1);
+  g_msgChip = false;
   g_msg1 = a; g_msg2 = b; g_msgCol = col; g_msgUntil = millis() + ms; g_msgNext = next;
   setScreen(S_MSG);
   lcd.fillScreen(col);
@@ -2337,7 +2339,7 @@ static void onChip(const String& uid) {
     }
     return;
   }
-  if (g_scr != S_HOME && g_scr != S_IDLE && g_scr != S_RESULT) return;
+  if (g_scr != S_HOME && g_scr != S_IDLE && g_scr != S_RESULT && !(g_scr == S_MSG && g_msgChip)) return;
   int idx = -1, n = 0;
   uint16_t id = 0, ids[CS_MAX];
   bool adm = false;
@@ -2345,6 +2347,7 @@ static void onChip(const String& uid) {
   if (n == 0) {
     { Lock l; g_seenUid = uid; }                                     // dem Server melden: dort lässt sich der Chip zuordnen
     showMsg("Chip unbekannt", "Admin kann ihn zuweisen", C_RED, 2500, S_HOME);
+    g_msgChip = true;
     return;
   }
   if (n > 1) {                                                       // Chip gehört mehreren Personen: nachfragen
@@ -2680,7 +2683,7 @@ void loop() {
   }
 
   // NFC-Ereignis der NFC-Task
-  g_nfcWanted = (g_scr == S_HOME || g_scr == S_IDLE || g_scr == S_RESULT || g_scr == S_WAIT);
+  g_nfcWanted = (g_scr == S_HOME || g_scr == S_IDLE || g_scr == S_RESULT || g_scr == S_WAIT || (g_scr == S_MSG && g_msgChip));
   if (g_nfcHas) {
     String uid;
     { Lock l; uid = g_nfcEvt; g_nfcHas = false; }

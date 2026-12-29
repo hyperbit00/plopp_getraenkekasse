@@ -11,7 +11,7 @@ ein ESP32-Touch-Terminal mit NFC-/RFID-Leser, an dem Striche per Chip gebucht we
 |---|---|
 | `getraenkekasse/` | Web-App (PHP 8, SQLite). Komplett auf einen Webspace hochladen. |
 | `terminal/firmware/` | ESP32-Firmware (PlatformIO) |
-| `terminal/case/` | 3D-Druck-Gehäuse (SCAD + STL) |
+| `terminal/case/` | 3D-Druck-Gehäuse: 5 Versionen in Unterordnern, Master-SCAD im Ordner |
 | `terminal/API.md` | Schnittstelle Terminal ↔ Server |
 | `docs/` | [Handbuch](docs/HANDBUCH.md), [technische Doku](docs/ENTWICKLUNG.md), [Änderungsprotokoll](docs/CHANGELOG.md), Bilder |
 

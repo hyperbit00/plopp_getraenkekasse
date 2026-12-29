@@ -460,6 +460,13 @@ async function adminChips() {
       h('p', { class: 'mute small' }, 'Ein Chip kann mehreren Personen zugeordnet werden (zum Beispiel Familie oder gemeinsamer Chip). Beim Auflegen fragt das Terminal dann, wer gebucht werden soll, und zeigt nur diese Personen an.'));
   }
   await refresh();
+  // Neu am Terminal gesehene Chips automatisch nachladen (alle 3 s), solange die Seite offen ist und niemand gerade etwas auswählt
+  const sig = x => JSON.stringify(x.chips.map(c => [c.uid, c.users.length, c.seen ? c.seen.last_seen : 0]));
+  const poll = setInterval(async () => {
+    if (!box.isConnected) { clearInterval(poll); return; }
+    if (document.hidden || box.contains(document.activeElement)) return;
+    try { const x = await api('nfc_list'); if (sig(x) !== sig(j)) { j = x; draw(); } } catch (e) { /* naechster Versuch */ }
+  }, 3000);
   return { el: [back('#/menu', 'Menü'), h('h2', { style: 'margin-bottom:0' }, '📟 Bekannte NFC-Chips'), h('div', { class: 'search' }, search), box], refresh };
 }
 

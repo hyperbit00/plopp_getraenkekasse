@@ -74,8 +74,8 @@ wand = 2.4;
 front_dicke = 2.4;
 // Dicke des Deckels
 deckel_dicke = 3.2;
-// Luft zwischen Display und Frontinnenseite
-luft_display = 0.3;
+// Luft zwischen Display und Frontinnenseite. 0,8 mm statt 0,3: so drückt die Front nicht auf den Rand des Touch-Glases (sonst Fehleingaben, besonders bei fest angezogenen Schrauben)
+luft_display = 0.8;
 // Spiel zwischen Bauteilen und Gehäusewand (rundherum)
 spiel = 0.4;
 // Abstand zwischen Display-Platine und NFC-Modul

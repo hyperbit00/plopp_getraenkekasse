@@ -118,6 +118,7 @@ Zum gefahrlosen Ausprobieren gibt es in der Kasse den **Testbenutzer**: Seine Bu
 |---|---|
 | Web-Flasher findet keinen Anschluss | Datenkabel? Treiber CH340/CP210x installieren, anderen USB-Anschluss probieren, Chrome oder Edge verwenden. |
 | „Connecting…“ hängt | BOOT-Taste gedrückt halten, anderes Kabel. |
+| Touch macht Fehleingaben, besonders bei fest angezogenen Schrauben | Das Display hat einen **resistiven** Touch (er reagiert auf Druck). Schrauben nur leicht anziehen (handfest, Platine darf sich nicht durchbiegen). Gehäuse ab Stand 29.12.2026 hat 0,8 mm Luft zwischen Front und Glas (`luft_display` in der SCAD). Bei älteren Drucken den Wert erhöhen und neu drucken. |
 | Display zeigt falsche Farben | In `config.h` `DISPLAY_INVERT`, `DISPLAY_BGR` oder `DISPLAY_ST7789` umstellen (Selbstbau, Weg B). |
 | Oben steht rot **„NFC?“** | Der Leser meldet sich nicht. NFC-Test öffnen: Ist Strom da (3V3, GND)? Sind die Leitungen richtig und fest? Beim PN532: DIP-Schalter beide auf 0? |
 | NFC-Test: „SDA und SCL vertauscht“ | Die beiden Datenleitungen tauschen. |

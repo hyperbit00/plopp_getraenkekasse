@@ -510,10 +510,12 @@ async function adminChipMatrix() {
       const find = h('input', { type: 'search', placeholder: '🔍 Chip suchen (Hex oder Nummer) …', value: s, oninput: () => { s = norm(find.value).replace(/\s+/g, ''); list(); } });
       const lst = h('div', { style: 'max-height:36vh;overflow:auto;margin:6px 0' });
       function list() {
-        const cand = j.chips.filter(c => !c.users.some(u => u.id === m.id) && matches(c, s));
+        const ls = c => String(c.seen ? c.seen.last_seen : '');
+        const cand = j.chips.filter(c => !c.users.some(u => u.id === m.id) && matches(c, s))
+          .sort((a, b) => ((!a.users.length && a.seen) ? 0 : 1) - ((!b.users.length && b.seen) ? 0 : 1) || ls(b).localeCompare(ls(a)));
         put(lst, cand.length ? cand.slice(0, 60).map(c => h('div', { style: 'display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 2px;border-bottom:1px solid #eee' },
           h('div', { style: 'min-width:0' }, h('div', { style: 'font-family:monospace;word-break:break-all' }, label(c.uid)),
-            h('div', { class: 'mute small' }, c.users.length ? 'zugeordnet: ' + c.users.map(u => u.name).join(', ') : (c.seen ? 'neu, noch niemandem zugeordnet' : 'noch niemandem zugeordnet'))),
+            h('div', { class: 'mute small' }, (c.users.length ? 'zugeordnet: ' + c.users.map(u => u.name).join(', ') : (c.seen ? 'neu, noch niemandem zugeordnet' : 'noch niemandem zugeordnet')) + (c.seen ? ' · zuletzt gesehen: ' + fmtTs(c.seen.last_seen) : ''))),
           h('button', { class: 'btn sm', onclick: () => { if (confirm('Chip ' + label(c.uid) + ' ' + m.name + ' zuordnen?')) doAssign(c.uid); } }, 'Zuordnen')))
           : h('p', { class: 'mute small' }, s ? 'Kein passender Chip bekannt. Neue Chips unten am Terminal einlesen.' : 'Keine weiteren Chips bekannt. Neue Chips unten am Terminal einlesen.'));
       }
@@ -526,6 +528,11 @@ async function adminChipMatrix() {
         h('h4', { style: 'margin:12px 0 4px' }, 'Bekannten Chip zuordnen'), find, lst,
         h('hr'), h('button', { class: 'btn sec', style: 'width:100%', onclick: read }, '📟 Chip am Terminal lesen')]);
       list();
+      // Neue Chips, die jetzt am Terminal aufgelegt werden, erscheinen in der Liste, ohne die Seite neu zu laden
+      timer = setInterval(async () => {
+        if (!body.isConnected) { stop(); return; }
+        try { const x = await api('nfc_list'); const ch = sig(x) !== sig(j); j = x; if (ch) list(); } catch (e) { /* naechster Versuch */ }
+      }, 2000);
     }
     function read() {
       stop();

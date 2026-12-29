@@ -5,7 +5,7 @@
 //   MAJOR = tiefgreifende Änderung/Umbau, MINOR = neue Funktion, PATCH = Fehlerbehebung/kleine Verbesserung.
 declare(strict_types=1);
 
-const APP_VERSION = '1.30.1';
+const APP_VERSION = '1.30.2';
 const APP_DATE = '2026-12-29';
 
 /**
@@ -14,6 +14,9 @@ const APP_DATE = '2026-12-29';
  */
 function app_changelog(): array {
     return [
+        ['version' => '1.30.2', 'date' => '2026-12-29', 'items' => [
+            ['besser', 'kw', 'Chip-Zuordnung: Im Editor einer Person erscheinen neue Chips, die gerade am Terminal aufgelegt werden, sofort in der Liste der bekannten Chips (ohne Neuladen). Neu gesehene Chips stehen oben, bei jedem Chip steht, wann er zuletzt gesehen wurde.'],
+        ]],
         ['version' => '1.30.1', 'date' => '2026-12-29', 'items' => [
             ['besser', 'kw', 'Chip-Zuordnung statt Matrix: eine Tabelle mit Name und zugeordnetem Chip (NFC-Symbol, durchgestrichen = kein Chip) samt Hex-Kennung und Seriennummer in Klammern. Der Stift öffnet den Editor: Chips lösen, bekannte Chips nach Hex oder Nummer suchen und zuordnen oder „Chip am Terminal lesen“. Die Darstellung bleibt bei vielen Chips übersichtlich.'],
         ]],

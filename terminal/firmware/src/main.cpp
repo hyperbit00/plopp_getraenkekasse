@@ -30,7 +30,7 @@
 
 #include "config.h"
 #undef FW_VERSION                 // Version gehört zur Firmware, nicht zur (eigenen) config.h
-#define FW_VERSION "2.0.0-pre7"
+#define FW_VERSION "2.0.0-pre8"
 #if __has_include("plopp_sample_eigen.h")
 #include "plopp_sample_eigen.h"   // eigener Ton (nicht im Git), siehe terminal/tools/make_sample.py
 #else
@@ -1878,7 +1878,14 @@ static String g_ntKey;
 static uint32_t g_ntReads = 0xFFFFFFFF;
 
 static void drawNfcChipLine(const NfcDiag& d) {
-  if (!g_nfcOk) return;                    // Bereich gehört dann den Rohdaten (siehe drawNfcTest)
+  if (!g_nfcOk) {                          // Bereich gehört dann den Rohdaten (siehe drawNfcTest)
+    if (d.live.startsWith("F02")) {        // Kombimodul F02DC: zuletzt empfangene Rohbytes zeigen
+      lcd.fillRect(0, 140, 320, 48, C_BG);
+      txt(d.live.substring(0, 46), 4, 150, F10, C_GREEN, C_BG, DT_ML);
+      txt(d.live.substring(46, 92), 4, 166, F10, C_GREEN, C_BG, DT_ML);
+    }
+    return;
+  }
   lcd.fillRect(0, 150, 320, 36, C_BG);
   if (d.reads == 0) { txt("Chip auflegen ...", 8, 164, F18, C_DIM, C_BG, DT_ML); txt(d.live, 8, 182, F10, C_DIM, C_BG, DT_ML); return; }
   bool fresh = millis() - d.uidAt < 1500;

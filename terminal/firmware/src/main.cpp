@@ -30,7 +30,7 @@
 
 #include "config.h"
 #undef FW_VERSION                 // Version gehört zur Firmware, nicht zur (eigenen) config.h
-#define FW_VERSION "2.0.0-pre8"
+#define FW_VERSION "2.0.0-pre9"
 #if __has_include("plopp_sample_eigen.h")
 #include "plopp_sample_eigen.h"   // eigener Ton (nicht im Git), siehe terminal/tools/make_sample.py
 #else
@@ -936,6 +936,8 @@ static NfcDrv g_drv;
 static MFRC522 g_rc{g_drv};
 using RcReg = MFRC522Constants::PCD_Register;
 static volatile bool g_nfcOk = false;
+static uint32_t g_f02Cur = 0;                // aktuelle Baudrate des F02-Lauschens (0 = Serial2 gehoert dem PN532)
+static bool g_f02Seen = false;               // gueltiges F02-Telegramm wurde schon empfangen
 static bool g_wireRunning = false;
 
 // Messwerte für den NFC-Test am Display (geschützt durch g_mx)
@@ -1007,6 +1009,7 @@ static bool nfcAlive() {
 
 // Erkennt selbst, welches Modul angeschlossen ist: zuerst PN532 (0x24), sonst RC522 (0x28).
 static void nfcInit() {
+  g_f02Cur = 0;
   Serial.println("[NFC] nfcInit: Start");
   g_nfcOk = false;
   g_backend = 0;
@@ -1149,6 +1152,7 @@ static void rawProbe(uint8_t addr, String& r1, String& r2) {
 
 // Prüft die Leitungen: Pull-ups (Modul angeschlossen und mit Strom?) und I2C-Adressen, auch mit vertauschtem SDA/SCL.
 static void nfcProbe() {
+  g_f02Cur = 0;
   g_nfcOk = false;
   Wire.end();
   g_wireRunning = false;
@@ -1367,25 +1371,50 @@ static bool rdmPoll(String& uid) {
   return got;
 }
 
-// ---- Kombimodul F02DC-TTL (13,56 MHz + 125 kHz, nur Sendeleitung TXD an IO27) ----
-// Das Telegrammformat ist noch nicht ausgewertet: Die Firmware lauscht, wenn kein PN532 antwortet, abwechselnd mit
-// 9600 und 115200 Baud auf IO27 und zeigt die Rohbytes im Monitor ([F02] ...) und auf der NFC-Testseite. Gebucht wird damit noch nichts.
+// ---- Kombimodul F02DC-TTL (13,56 MHz + 125 kHz, nur Sendeleitung D0/TX an IO27, 9600 Baud) ----
+// Telegramm (beobachtet): 02 | LEN | CMD | TYP | ID... | XOR | 03. LEN = Gesamtlaenge inkl. 02 und 03, XOR ueber LEN bis letztes ID-Byte.
+// Beispiel: 02 0A 02 36 00 2C DF 9F 52 03 -> ID 002CDF9F. Die ID wird als Hex-Text gebucht (8-20 Zeichen).
+static bool f02Parse(const uint8_t* b, size_t n, String& uid, uint8_t& typ) {
+  if (n < 8 || b[0] != 0x02 || b[1] != n || b[n - 1] != 0x03) return false;
+  uint8_t x = 0;
+  for (size_t i = 1; i <= n - 3; i++) x ^= b[i];
+  if (x != b[n - 2]) return false;
+  typ = b[3];
+  uid = "";
+  for (size_t i = 4; i <= n - 3; i++) { char c[3]; snprintf(c, sizeof(c), "%02X", b[i]); uid += c; }
+  return uid.length() >= 8 && uid.length() <= 20;
+}
 static void f02Window(uint32_t ms) {
-  static bool alt = false;
-  uint32_t baud = alt ? 115200 : 9600;
-  alt = !alt;
-  Serial2.end();
-  Serial2.begin(baud, SERIAL_8N1, PIN_SDA, -1);
+  const uint32_t baud = 9600;
+  if (g_f02Cur != baud) {
+    Serial2.end();
+    Serial2.begin(baud, SERIAL_8N1, PIN_SDA, -1);
+    g_f02Cur = baud;
+  }
+  static String lastUid; static uint32_t lastAt = 0;
   uint8_t buf[48]; size_t n = 0; uint32_t last = 0, t0 = millis();
   auto flush = [&]() {
     if (!n) return;
     String h;
     for (size_t i = 0; i < n; i++) { char b[4]; snprintf(b, sizeof(b), "%02X ", buf[i]); h += b; }
-    Serial.printf("[F02] %u Baud, %u Byte: %s\n", (unsigned)baud, (unsigned)n, h.c_str());
-    if (g_nfcTest) {
-      Lock l;
-      g_nd.live = String("F02 ") + baud + " Bd: " + h;
-      g_nd.liveN++;
+    String uid; uint8_t typ = 0;
+    bool ok = f02Parse(buf, n, uid, typ);
+    Serial.printf("[F02] %u Byte: %s%s\n", (unsigned)n, h.c_str(), ok ? "-> ID " : "(kein gueltiges Telegramm)");
+    uint32_t now = millis();
+    if (ok) {
+      g_f02Seen = true;
+      if (g_nfcTest) {
+        Lock l;
+        g_nd.uid = uid; g_nd.reads++; g_nd.uidAt = now; g_nd.rev++;
+        g_nd.live = String("F02 Typ ") + String(typ, HEX) + " ID " + uid; g_nd.liveN++;
+      } else {
+        bool same = (uid == lastUid) && (now - lastAt < 800);
+        lastAt = now; lastUid = uid;
+        if (!same) Serial.printf("[F02] Chip %s\n", uid.c_str());
+        if (!same && g_nfcWanted) { Lock l; g_nfcEvt = uid; g_nfcHas = true; }
+      }
+    } else if (g_nfcTest) {
+      Lock l; g_nd.live = String("F02 ") + h; g_nd.liveN++;
     }
     n = 0;
   };
@@ -1429,7 +1458,7 @@ static void nfcTask(void*) {
     if (millis() - g_dbgLast < 4000) { vTaskDelay(pdMS_TO_TICKS(30)); continue; }   // Debug aktiv: normales Lesen pausiert
     if (g_nfcTest) {                                   // Testseite: Prüfung und jede Lesung anzeigen, nichts buchen
       if (g_nfcProbeReq) { g_nfcProbeReq = false; nfcProbe(); lastCheck = millis(); }
-      else if (!g_nfcOk) { if (now - lastCheck > 2000) { lastCheck = now; nfcInit(); if (!g_nfcOk) f02Window(4000); } }
+      else if (!g_nfcOk) { if (!g_f02Seen && now - lastCheck > 2000) { lastCheck = now; nfcInit(); } if (!g_nfcOk) f02Window(g_f02Seen ? 300 : 4000); }
       else {
         String uid; int st = -1;
         static uint8_t sweep = 0;                      // Testmodus: Verstärkung und Befehl reihum durchprobieren (Antenne evtl. schlecht abgestimmt)
@@ -1445,8 +1474,9 @@ static void nfcTask(void*) {
       continue;
     }
     if (!g_nfcOk) {
-      if (now - lastCheck > 5000) { lastCheck = now; nfcInit(); if (!g_nfcOk) f02Window(4000); }
-      vTaskDelay(pdMS_TO_TICKS(200));
+      if (now - lastCheck > (g_f02Seen ? 60000u : 5000u)) { lastCheck = now; nfcInit(); }
+      if (!g_nfcOk) f02Window(g_f02Seen ? 300 : 4000);
+      vTaskDelay(pdMS_TO_TICKS(g_f02Seen ? 5 : 200));
       continue;
     }
     String uid;
@@ -1562,7 +1592,7 @@ static void drawStatusBar(bool force = false) {
     txt(mid, x0, 11, F10, C_YELLOW, C_BG, DT_ML);
   }
   if (showFree) txt("Freibier: " + String(fl), 228, 11, F10, C_YELLOW, C_BG, DT_MR);
-  if (!g_nfcOk) txt("NFC?", 236, 11, F10, C_RED, C_BG, DT_ML);
+  if (!g_nfcOk && !g_f02Seen) txt("NFC?", 236, 11, F10, C_RED, C_BG, DT_ML);
   if (adminBar) { txt("ADMIN", 316, 11, F10, C_ORANGE, C_BG, DT_MR); button(232, 1, 40, 20, "Info", C_BTN, F10); }
 }
 

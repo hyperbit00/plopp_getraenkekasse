@@ -26,3 +26,4 @@ Platine 41 x 22 mm, Höhe mit Stecker 4,1 mm (gemessen). Sie liegt mit der flach
 - Erzeugt mit: `openscad -D rdm=false -D nfc_laenge=41 -D nfc_breite=22 -D nfc_dicke=4.2 -D nfc_lotfrei=false` (je mit `teil=gehaeuse` und `teil=deckel`).
 - Anschluss: rot VCC an 3V3, schwarz GND, grün TXD an IO27 (3,3-V-Version, kein Spannungsteiler).
 - Die Firmware kann das Telegrammformat dieses Moduls noch nicht lesen (siehe Rohdaten-Test, folgt).
+- Telegramm des Moduls (beobachtet, 9600 Baud): `02 LEN CMD TYP ID... XOR 03`, Beispiel `02 0A 02 36 00 2C DF 9F 52 03` (XOR ueber LEN bis letztes ID-Byte).

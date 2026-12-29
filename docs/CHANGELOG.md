@@ -2,6 +2,10 @@
 
 Sichtbare Änderungen der Web-App (Getränkekasse), neueste zuerst. Die Firmware des Terminals hat eine eigene Versionsnummer (siehe `terminal/firmware`).
 
+## 1.29.0 (2026-12-29)
+
+- **neu** (admin): Terminal-Firmware 2.0.0-pre9: Kombimodul F02DC-TTL wird unterstützt (D0/TX an IO27, 9600 Baud, Telegramm `02 LEN CMD TYP ID.. XOR 03`).
+
 ## 1.28.6 (2026-12-29)
 
 - **besser** (admin): Terminal-Firmware 2.0.0-pre8: NFC-Testseite zeigt die Rohbytes des F02DC-Moduls auf dem Bildschirm.

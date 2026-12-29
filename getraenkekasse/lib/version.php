@@ -5,7 +5,7 @@
 //   MAJOR = tiefgreifende Änderung/Umbau, MINOR = neue Funktion, PATCH = Fehlerbehebung/kleine Verbesserung.
 declare(strict_types=1);
 
-const APP_VERSION = '1.28.6';
+const APP_VERSION = '1.29.0';
 const APP_DATE = '2026-12-29';
 
 /**
@@ -14,6 +14,9 @@ const APP_DATE = '2026-12-29';
  */
 function app_changelog(): array {
     return [
+        ['version' => '1.29.0', 'date' => '2026-12-29', 'items' => [
+            ['neu', 'admin', 'Terminal-Firmware 2.0.0-pre9: Kombimodul F02DC-TTL (13,56 MHz + 125 kHz) wird unterstützt. Anschluss: VCC an 3V3, GND, D0/TX an IO27, 9600 Baud. Die Chip-ID besteht aus den ID-Bytes des Telegramms als Hex-Text. PN532 und RDM6300 arbeiten unverändert.'],
+        ]],
         ['version' => '1.28.6', 'date' => '2026-12-29', 'items' => [
             ['besser', 'admin', 'Terminal-Firmware 2.0.0-pre8: Auf der NFC-Testseite zeigt das Terminal die Rohbytes des F02DC-Kombimoduls jetzt direkt auf dem Bildschirm an.'],
         ]],

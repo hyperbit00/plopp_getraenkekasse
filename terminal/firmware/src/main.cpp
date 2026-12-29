@@ -30,7 +30,7 @@
 
 #include "config.h"
 #undef FW_VERSION                 // Version gehört zur Firmware, nicht zur (eigenen) config.h
-#define FW_VERSION "2.0.0-pre11"
+#define FW_VERSION "2.0.0-pre12"
 #if __has_include("plopp_sample_eigen.h")
 #include "plopp_sample_eigen.h"   // eigener Ton (nicht im Git), siehe terminal/tools/make_sample.py
 #else
@@ -1413,7 +1413,7 @@ static void f02Window(uint32_t ms) {
         g_nd.uid = uid; g_nd.reads++; g_nd.uidAt = now; g_nd.rev++;
         g_nd.live = String("F02 Typ ") + String(typ, HEX) + " ID " + uid; g_nd.liveN++;
       } else {
-        bool same = (uid == lastUid) && (now - lastAt < 2500);
+        bool same = (uid == lastUid) && (now - lastAt < 800);
         lastAt = now; lastUid = uid;
         if (!same) Serial.printf("[F02] Chip %s\n", uid.c_str());
         if (!same && g_nfcWanted) { Lock l; g_nfcEvt = uid; g_nfcHas = true; }
@@ -1426,10 +1426,12 @@ static void f02Window(uint32_t ms) {
   while (millis() - t0 < ms) {
     while (Serial2.available()) {
       int c = Serial2.read();
+      if (n == 0 && c != 0x02) continue;                       // Streuner (z. B. Rest eines geteilten Telegramms) verwerfen
       if (n < sizeof(buf)) buf[n++] = (uint8_t)c;
       last = millis();
+      if (n >= 2 && n == buf[1]) flush();                      // Telegramm laut LEN vollstaendig
     }
-    if (n && millis() - last > 40) flush();
+    if (n && millis() - last > 150) flush();
     vTaskDelay(pdMS_TO_TICKS(5));
   }
   flush();

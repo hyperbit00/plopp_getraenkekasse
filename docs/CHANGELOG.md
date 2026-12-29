@@ -2,6 +2,10 @@
 
 Sichtbare Änderungen der Web-App (Getränkekasse), neueste zuerst. Die Firmware des Terminals hat eine eigene Versionsnummer (siehe `terminal/firmware`).
 
+## 1.29.3 (2026-12-29)
+
+- **fix** (admin): Terminal-Firmware 2.0.0-pre12: F02DC-Telegramme werden nach ihrer Längenangabe zusammengesetzt; kein ungültiges Telegramm mehr direkt nach dem Einschalten.
+
 ## 1.29.2 (2026-12-29)
 
 - **fix** (admin): Terminal-Firmware 2.0.0-pre11: F02DC wird durchgehend abgehört; ein aufliegender Chip wird nur einmal gebucht.

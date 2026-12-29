@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -67,6 +67,20 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq pandoc
           python3 tools/doku_pdf.py site/Plopp-Anleitung.pdf
+
+      - name: PDF auch im Repository ablegen (docs/Plopp-Anleitung.pdf)
+        continue-on-error: true
+        run: |
+          [ -f site/Plopp-Anleitung.pdf ] || exit 0
+          git fetch origin main -q && git checkout -q -B main origin/main
+          cp site/Plopp-Anleitung.pdf docs/Plopp-Anleitung.pdf
+          if [ -n "$(git status --porcelain docs/Plopp-Anleitung.pdf)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs/Plopp-Anleitung.pdf
+            git commit -qm "Anleitung als PDF aktualisiert [skip ci]"
+            git push -q origin main
+          fi
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

@@ -37,7 +37,7 @@ Die Anleitung ist für Einsteiger geschrieben und führt von der Installation bi
 2. [**Terminal bauen**](docs/02-Terminal-bauen.md): welche Chips, welche Module und welches Gehäuse (5 Versionen), Teileliste mit Einschmelzhülsen und Schrauben, Verkabelung mit Pin-Belegung, Zusammenbau
 3. [**Terminal installieren und einrichten**](docs/03-Terminal-installieren.md): Web-Flasher, Update oder Komplett, Kopplung, Chips zuordnen, Fehlersuche
 
-Dazu: der **[Web-Flasher](https://hyperbit00.github.io/plopp_getraenkekasse/)** (Terminal-Programm direkt aus dem Browser aufspielen), die gesamte Anleitung als **[PDF](https://hyperbit00.github.io/plopp_getraenkekasse/Plopp-Anleitung.pdf)** und die [Verkabelungsbilder](docs/VERKABELUNG.html).
+Dazu: der **[Web-Flasher](https://hyperbit00.github.io/plopp_getraenkekasse/)** (Terminal-Programm direkt aus dem Browser aufspielen), die gesamte Anleitung als **[PDF](docs/Plopp-Anleitung.pdf)** (wird automatisch aktualisiert) und die [Verkabelungsbilder](docs/VERKABELUNG.html).
 
 ## Aufbau
 

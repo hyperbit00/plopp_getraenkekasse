@@ -2,6 +2,11 @@
 
 Sichtbare Änderungen der Web-App (Getränkekasse), neueste zuerst. Die Firmware des Terminals hat eine eigene Versionsnummer (siehe `terminal/firmware`).
 
+## 1.31.0 (2026-12-30)
+
+- **neu** (Admin): Wartungsmodus für Plopp-Terminals: pro Gerät in der Terminal-Verwaltung („🔧 Wartungsmodus“), am Terminal im Admin-Menü („Wartung: AN/AUS“) und in der Terminal-Weboberfläche. Am Terminal sind dann keine Buchungen möglich, der Admin-Zugang bleibt. Bei Änderungen am Gerät und am Server gewinnt die zuletzt geänderte Seite.
+- **besser** (Admin): Terminal-Firmware 2.0.0-pre15: WLAN wechseln ist zuverlässig (Neustart mit Test, bei Misserfolg automatisch zurück ins alte WLAN), WLAN-Suche in der Terminal-Weboberfläche, Wartungsmodus (keine Buchungen am Terminal, schaltbar am Terminal, in dessen Weboberfläche und in der Terminal-Verwaltung der Getränkekasse), Admin-/Kassenwart-Chip öffnet auf der PIN-Anzeige das Admin-Menü, PIN-Anzeige mit Countdown.
+
 ## 1.30.3 (2026-12-29)
 
 - **neu** (Admin): Terminal-Firmware 2.0.0-pre14: Bildschirmschoner. Im abgedunkelten Zustand verschwinden alle festen Bildelemente (Menü, QR-Code, Flasche), stattdessen fallen kleine Plopp-Flaschen über den schwarzen Bildschirm (gegen Nachbilder). Eine offene Admin-Sitzung wird dabei beendet. Antippen oder ein aufgelegter Chip weckt das Terminal; ein Chip bucht dabei sofort.

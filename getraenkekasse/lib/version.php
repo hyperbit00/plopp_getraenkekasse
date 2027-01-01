@@ -5,7 +5,7 @@
 //   MAJOR = tiefgreifende Änderung/Umbau, MINOR = neue Funktion, PATCH = Fehlerbehebung/kleine Verbesserung.
 declare(strict_types=1);
 
-const APP_VERSION = '1.30.3';
+const APP_VERSION = '1.31.0';
 const APP_DATE = '2026-12-29';
 
 /**
@@ -14,6 +14,10 @@ const APP_DATE = '2026-12-29';
  */
 function app_changelog(): array {
     return [
+        ['version' => '1.31.0', 'date' => '2026-12-30', 'items' => [
+            ['neu', 'admin', 'Wartungsmodus für Plopp-Terminals: In der Terminal-Verwaltung pro Gerät „Wartungsmodus“ ein- und ausschalten (auch am Terminal im Admin-Menü und in dessen Weboberfläche möglich). Am Terminal sind dann keine Buchungen möglich, der Admin-Zugang bleibt (z. B. bei öffentlichen Veranstaltungen).'],
+            ['besser', 'admin', 'Terminal-Firmware 2.0.0-pre15: WLAN wechseln ist zuverlässig (Neustart mit Test, bei Misserfolg automatisch zurück ins alte WLAN), WLAN-Suche in der Terminal-Weboberfläche, Wartungsmodus (keine Buchungen am Terminal, schaltbar am Terminal, in dessen Weboberfläche und in der Terminal-Verwaltung der Getränkekasse), Admin-/Kassenwart-Chip öffnet auf der PIN-Anzeige das Admin-Menü, PIN-Anzeige mit Countdown.'],
+        ]],
         ['version' => '1.30.3', 'date' => '2026-12-29', 'items' => [
             ['neu', 'admin', 'Terminal-Firmware 2.0.0-pre14: Bildschirmschoner. Im abgedunkelten Zustand verschwinden alle festen Bildelemente (Menü, QR-Code, Flasche), stattdessen fallen kleine Plopp-Flaschen über den schwarzen Bildschirm (gegen Nachbilder). Eine offene Admin-Sitzung wird dabei beendet. Antippen oder ein aufgelegter Chip weckt das Terminal; ein Chip bucht dabei sofort.'],
         ]],

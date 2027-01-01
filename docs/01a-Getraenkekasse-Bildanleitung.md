@@ -232,6 +232,8 @@ Notfall „Admin-Passwort vergessen“: siehe [Handbuch](HANDBUCH.md#notfall-adm
 
 Hier koppelst du Terminals mit der Kasse. Pro Gerät siehst du **online/offline**, die letzte Meldung, die Firmware-Version und die **lokale Adresse** (die Terminal-Weboberfläche im Heimnetz). **Neu koppeln (Code)** erzeugt den Code, den du am Terminal eingibst. **Sperren** und **Löschen** nehmen ein Gerät außer Betrieb.
 
+**Wartungsmodus:** Der Knopf „🔧 Wartungsmodus“ beim Gerät schaltet die Buchungen am Terminal ab (z. B. bei öffentlichen Veranstaltungen). Das Terminal zeigt dann „WARTUNG“, nur der Admin-Zugang bleibt. Er lässt sich auch am Terminal (Admin → Wartung) und in dessen Weboberfläche umschalten. Wer zuletzt geändert hat, gewinnt.
+
 Die **Einstellungen** werden aus der Ferne an das Terminal geschickt (Knopf „Einstellungen senden“):
 
 | Einstellung | Bedeutung |

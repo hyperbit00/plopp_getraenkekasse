@@ -1,7 +1,7 @@
 # Terminal-API (`terminal_api.php?a=<aktion>`, Header `X-Terminal-Key`)
 | Aktion | Body | Antwort |
 |---|---|---|
-| `sync[&h=hash]` GET | – | `{h,n,ps,ph,fl,ft,u:[[id,name,offene,admin,[chip-uids]]]}` oder `{nc:1}` |
+| `sync[&h=hash][&mt=0\|1]` GET (`mt` = Wartungsmodus am Gerät; Einstellungen `c.mt`) | – | `{h,n,ps,ph,fl,ft,u:[[id,name,offene,admin,[chip-uids]]]}` oder `{nc:1}` |
 | `book` POST | `{b:[{c,u,a,s}]}` (c Client-ID, u Mitglied, a Alter in s, s Quelle) | `{r:[[c,"ok\|dup\|err",offene,freibier 0/1]],fl}` |
 | `storno` POST | `{u,by}` | `{ok:1,open,fl}` / `{ok:0,e:"none\|unknown"}` |
 | `freeadd` POST | `{n,by}` oder `{end:1,by}` | `{ok:1,fl,ft}` |

@@ -965,6 +965,11 @@ case 'terminal_cfg':
     tx(fn() => terminal_cfg_set(int_in($in, 'id'), $in, $uid));
     out(['ok' => true] + terminal_overview());
 
+case 'terminal_maint':
+    need_admin();
+    tx(fn() => terminal_maint_set(int_in($in, 'id'), !empty($in['on']), $uid));
+    out(['ok' => true] + terminal_overview());
+
 case 'terminal_test':
     need_admin();
     tx(fn() => terminal_test_sound(int_in($in, 'id'), $in, $uid));

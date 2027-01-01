@@ -863,9 +863,13 @@ async function adminTerminal() {
         h('b', {}, d.name),
         d.active ? null : h('span', { class: 'tag off' }, 'gesperrt'),
         h('span', { class: d.online ? 'ok small' : 'mute small' }, d.online ? '● online' : '○ offline'),
+        c.mt ? h('span', { class: 'tag off', style: 'background:#e08a00;color:#fff' }, '🔧 Wartungsmodus') : null,
         h('span', { class: 'grow' }),
         h('button', { class: 'btn sec sm', onclick: () => guard(async () => { if (d.active && !confirm('Terminal „' + d.name + '“ sperren? Es kann dann nichts mehr buchen.')) return; await api('terminal_toggle', { id: d.id, active: d.active ? 0 : 1 }); refresh(); }) }, d.active ? 'Sperren' : 'Aktivieren')),
-      h('div', { class: 'btns', style: 'margin-top:6px' }, h('button', { class: 'btn sec sm', onclick: () => guard(async () => {
+      h('div', { class: 'btns', style: 'margin-top:6px' }, h('button', { class: 'btn sm' + (c.mt ? '' : ' sec'), disabled: !d.active, onclick: () => guard(async () => {
+        if (!c.mt && !confirm('Wartungsmodus für „' + d.name + '“ einschalten? Am Terminal sind dann keine Buchungen mehr möglich (z. B. bei öffentlichen Veranstaltungen). Der Admin-Zugang am Terminal bleibt.')) return;
+        const r = await api('terminal_maint', { id: d.id, on: c.mt ? 0 : 1 }); toast(c.mt ? 'Wartungsmodus beendet – kommt beim nächsten Abgleich' : 'Wartungsmodus an – kommt beim nächsten Abgleich'); refresh(r);
+      }) }, c.mt ? '🔧 Wartung beenden' : '🔧 Wartungsmodus'), h('button', { class: 'btn sec sm', onclick: () => guard(async () => {
         if (!confirm('Terminal „' + d.name + '“ aus der Verwaltung löschen? Bereits gebuchte Striche bleiben erhalten. Das Gerät selbst kann sich danach nicht mehr melden.')) return;
         const r = await api('terminal_delete', { id: d.id }); toast('Terminal gelöscht'); refresh(r);
       }) }, '🗑 Löschen'), h('button', { class: 'btn sec sm', disabled: !d.active, onclick: () => guard(async () => {

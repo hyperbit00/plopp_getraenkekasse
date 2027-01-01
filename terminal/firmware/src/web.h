@@ -110,7 +110,9 @@ static String mainPage(const String& note) {
   b += "<tr><td>Wartende Striche</td><td>" + String(q) + "</td></tr>";
   b += "<tr><td>Benutzer / Freibier</td><td>" + String(nu) + " / " + String(g_freeLeft) + " von " + String(g_freeTotal) + "</td></tr>";
   b += "<tr><td>NFC-Leser</td><td>" + String(g_nfcOk ? "<span class=ok>ok</span>" : "<span class=bad>nicht gefunden</span>") + "</td></tr>";
+  b += "<tr><td>Wartungsmodus</td><td>" + String(g_maint ? "<span class=bad>AN (keine Buchungen)</span>" : "<span class=ok>aus</span>") + "</td></tr>";
   b += "<tr><td>Laufzeit / freier Speicher</td><td>" + uptimeStr() + " / " + String(ESP.getFreeHeap() / 1024) + " KB</td></tr></table>";
+  b += "<form method=post action=/maint><input type=hidden name=on value=" + String(g_maint ? "0" : "1") + "><button>" + String(g_maint ? "Wartungsmodus beenden" : "Wartungsmodus einschalten") + "</button></form>";
   b += "<p><a class=b href=/mirror>Bildschirm</a> <a class=b href=/nfcdbg>NFC-Debug</a></p>";
   {
     bool paired = g_cfg.key.length() > 0;
@@ -123,13 +125,22 @@ static String mainPage(const String& note) {
          "<p><button>Koppeln</button></p></form>";
   }
   b += "<h2>Einstellungen</h2><form method=post action=/save>"
-       "<label>WLAN-Name</label><input type=text name=ssid value=\"" + hesc(g_cfg.ssid) + "\">"
-       "<label>WLAN-Passwort (leer = unverändert)</label><input type=password name=pass autocomplete=new-password>"
+       "<label>WLAN-Name</label><input type=text name=ssid id=ssid value=\"" + hesc(g_cfg.ssid) + "\">"
+       "<p><button type=button class=g id=wsb>WLANs suchen</button> <small id=wsn></small></p><div id=wsl></div>"
+       "<label>WLAN-Passwort (leer = unverändert, bei neuem WLAN-Namen leer = offenes WLAN)</label><input type=password name=pass id=wpass autocomplete=new-password>"
        "<label>Adresse der Terminal-API</label><input type=url name=api value=\"" + hesc(g_cfg.api) + "\">"
        "<label>Geräteschlüssel (leer = unverändert)</label><input type=password name=key autocomplete=new-password>"
        "<label>Gerätename (wie in der Getränkekasse angelegt)</label><input type=text name=name value=\"" + hesc(g_cfg.name) + "\">"
        "<label>Lokales Web-Passwort für den Notfall (leer = unverändert, \"-\" = entfernen)</label><input type=password name=webpw autocomplete=new-password>"
-       "<p><button>Speichern und neu starten</button></p></form>";
+       "<p><button>Speichern und neu starten</button></p></form>"
+       "<script>(function(){var b=document.getElementById('wsb'),n=document.getElementById('wsn'),l=document.getElementById('wsl');"
+       "b.onclick=function(){b.disabled=true;n.textContent='Suche läuft (ca. 5-10 Sekunden, die Verbindung kann kurz stocken) ...';l.innerHTML='';"
+       "fetch('/wifiscan').then(function(r){return r.json()}).then(function(a){b.disabled=false;"
+       "if(!a.length){n.textContent='Nichts gefunden. Nochmal versuchen.';return}n.textContent=a.length+' WLANs, zum Wählen antippen:';"
+       "a.forEach(function(x){var e=document.createElement('button');e.type='button';e.className='g';"
+       "e.textContent=x.s+'  ('+x.r+' dBm'+(x.e?'':', offen')+')';e.onclick=function(){document.getElementById('ssid').value=x.s;"
+       "var p=document.getElementById('wpass');p.value='';p.focus();n.textContent='Gewählt: '+x.s+'. Jetzt das Passwort eingeben.'};l.appendChild(e)})})"
+       ".catch(function(){b.disabled=false;n.textContent='Suche fehlgeschlagen. Nochmal versuchen.'})}})();</script>";
   {
     static const char* const SN[] = {"Plopp (wie die Webseite)", "Einfach", "Glocke", "Klick", "Melodie", "Zwitschern"};
     b += "<h2>Töne</h2><form method=post action=/snd id=sf>"
@@ -207,16 +218,61 @@ static void webSave() {
   if (api.length() && !(api.startsWith("http://") || api.startsWith("https://"))) { g_web.send(200, "text/html; charset=utf-8", mainPage("Adresse muss mit https:// beginnen")); return; }
   Preferences p;
   p.begin("plopp", false);
-  p.putString("ssid", g_web.arg("ssid"));
-  if (g_web.arg("pass").length()) p.putString("pass", g_web.arg("pass"));
+  String nSsid = g_web.arg("ssid"), nPass = g_web.arg("pass");
+  bool tryWifi = false;
+  if (nSsid.length() == 0) { p.putString("ssid", ""); p.putString("pass", ""); }
+  else if (nSsid != g_cfg.ssid || nPass.length()) {            // neues WLAN: erst testen, bei Misserfolg gilt nach dem Neustart wieder das alte
+    tryWifi = true;
+    p.putString("tssid", nSsid); p.putString("tpass", nPass.length() ? nPass : (nSsid == g_cfg.ssid ? g_cfg.pass : String()));
+    p.putUChar("wt", 1);
+  }
   p.putString("api", api.length() ? api : String(API_URL));
   if (g_web.arg("key").length()) p.putString("key", g_web.arg("key"));
   p.putString("name", nm);
   String wp = g_web.arg("webpw");
   if (wp == "-") p.putString("webpw", ""); else if (wp.length()) p.putString("webpw", wp);
   p.end();
-  g_web.send(200, "text/html; charset=utf-8", page("<h1>Gespeichert</h1><p>Das Terminal startet neu. Danach diese Seite neu laden (ggf. neue Adresse).</p>"));
+  g_web.send(200, "text/html; charset=utf-8", page("<h1>Gespeichert</h1><p>Das Terminal startet neu. Danach diese Seite neu laden (ggf. neue Adresse).</p>" +
+    String(tryWifi ? "<p>Das neue WLAN wird beim Start getestet (bis zu 40 Sekunden). Klappt die Verbindung nicht, schaltet das Terminal von selbst zurück ins bisherige WLAN und zeigt das am Display.</p>" : "")));
   g_restartAt = millis() + 1000;
+}
+
+// WLAN-Suche für die Weboberfläche (blockiert den Web-Task für einige Sekunden)
+static void webWifiScan() {
+  if (!authed()) { g_web.send(401, "application/json", "[]"); return; }
+  bool wasConn = WiFi.status() == WL_CONNECTED;
+  if (!wasConn) { WiFi.setAutoReconnect(false); WiFi.disconnect(false, false); vTaskDelay(pdMS_TO_TICKS(400)); }   // laufende Verbindungsversuche blockieren die Suche
+  if (WiFi.getMode() == WIFI_AP) WiFi.mode(WIFI_AP_STA);
+  int n = 0;
+  for (int t = 0; t < 4; t++) {
+    WiFi.scanDelete();
+    n = WiFi.scanNetworks(false, false, false, 360);
+    if (n > 0) break;
+    vTaskDelay(pdMS_TO_TICKS(300));
+  }
+  struct R { String s; int r; bool e; };
+  std::vector<R> v;
+  for (int i = 0; i < n; i++) {
+    String s = WiFi.SSID(i);
+    if (!s.length()) continue;
+    bool dup = false;
+    for (auto& x : v) if (x.s == s) { dup = true; if (WiFi.RSSI(i) > x.r) x.r = WiFi.RSSI(i); }
+    if (!dup) v.push_back({s, WiFi.RSSI(i), WiFi.encryptionType(i) != WIFI_AUTH_OPEN});
+  }
+  WiFi.scanDelete();
+  if (!wasConn) { WiFi.setAutoReconnect(true); if (g_cfg.ssid.length()) WiFi.begin(g_cfg.ssid.c_str(), g_cfg.pass.c_str()); }
+  std::sort(v.begin(), v.end(), [](const R& a, const R& b) { return a.r > b.r; });
+  JsonDocument d;
+  JsonArray a = d.to<JsonArray>();
+  for (size_t i = 0; i < v.size() && i < 25; i++) { JsonObject o = a.add<JsonObject>(); o["s"] = v[i].s; o["r"] = v[i].r; o["e"] = v[i].e ? 1 : 0; }
+  String out; serializeJson(d, out);
+  g_web.send(200, "application/json", out);
+}
+
+static void webMaint() {
+  if (!authed()) { redirect("/"); return; }
+  setMaint(g_web.arg("on") == "1");
+  redirect("/");
 }
 
 static void webPair() {
@@ -418,6 +474,8 @@ static void webTask(void*) {
   g_web.on("/login", HTTP_POST, webLogin);
   g_web.on("/save", HTTP_POST, webSave);
   g_web.on("/pair", HTTP_POST, webPair);
+  g_web.on("/wifiscan", HTTP_GET, webWifiScan);
+  g_web.on("/maint", HTTP_POST, webMaint);
   g_web.on("/restart", HTTP_POST, webRestart);
   g_web.on("/recal", HTTP_POST, webRecal);
   g_web.on("/snd", HTTP_POST, webSnd);

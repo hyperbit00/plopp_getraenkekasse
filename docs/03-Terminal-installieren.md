@@ -80,7 +80,11 @@ Warum zwei Dateien? Auf einer neuen Platine müssen Bootloader und Partitionstab
 1. **Touch kalibrieren:** Nach dem ersten Start erscheinen Kreuze. Mit dem Stift oder dem Fingernagel genau auf die Kreuze tippen.
 2. **WLAN eintragen:** Ohne WLAN-Daten öffnet das Terminal ein eigenes WLAN namens **„Plopp-Terminal-Setup“**. Das Passwort steht auf dem Display. Mit Handy oder PC in dieses WLAN gehen und `http://192.168.4.1` öffnen, mit dem Passwort anmelden und dein **WLAN** (Name und Passwort) eintragen. Das Terminal startet neu und geht ins Heim-WLAN.
 
-   Das Setup-WLAN öffnet sich auch wieder, wenn das eingetragene WLAN 60 Sekunden lang nicht erreichbar ist.
+   Im Webinterface findest du unter „Einstellungen“ den Knopf **„WLANs suchen“**. Antippen eines Netzes trägt den Namen ein, du gibst nur noch das Passwort ein.
+
+   Das Setup-WLAN öffnet sich auch wieder, wenn das eingetragene WLAN 60 Sekunden lang nicht erreichbar ist. Es ist **passwortgeschützt**. Das Passwort steht am Terminal unter Admin → Info (oben in der Statusleiste antippen).
+
+   **WLAN wechseln (Admin-Menü oder Webinterface):** Das Terminal merkt sich das neue WLAN, startet neu und testet es bis zu 40 Sekunden. Klappt es, wird es dauerhaft übernommen („WLAN gewechselt“). Klappt es nicht (falsches Passwort, außer Reichweite), wechselt das Terminal von selbst zurück ins bisherige WLAN und zeigt „WLAN nicht erreichbar“. Du sperrst dich also nicht aus.
 3. **IP-Adresse merken:** Sie steht auf dem Display (Admin → Info). Im Netzwerk erreichst du das Webinterface unter `http://<IP>` oder `http://plopp-<Name>.local`.
 
 ## Schritt 3: Mit der Getränkekasse koppeln
@@ -134,3 +138,13 @@ Zum gefahrlosen Ausprobieren gibt es in der Kasse den **Testbenutzer**: Seine Bu
 - Verkabelungsbilder zum Drucken: [Verkabelung](VERKABELUNG.html)
 - Technische Einzelheiten und Schnittstelle: [ENTWICKLUNG](ENTWICKLUNG.md) und `terminal/API.md`
 - Alle Funktionen der Getränkekasse: [Handbuch](HANDBUCH.md)
+
+## Wartungsmodus und Admin-Zugang
+
+**Wartungsmodus:** Bei öffentlichen Veranstaltungen oder Arbeiten am Gerät schaltest du die Buchungen am Terminal ab. Der Startbildschirm zeigt dann „WARTUNG, keine Buchungen möglich“, Antippen und Chips von normalen Mitgliedern buchen nichts. Der Admin-Zugang bleibt. Einschalten und Ausschalten geht an drei Stellen:
+
+- am Terminal: **Admin → „Wartung: AN/AUS“**
+- in der Terminal-Weboberfläche: Knopf „Wartungsmodus einschalten“
+- in der Getränkekasse: **Plopp-Terminal → „🔧 Wartungsmodus“** beim Gerät (auch wenn es gerade offline ist, das Terminal holt es beim nächsten Abgleich)
+
+**Admin-Zugang per Chip:** Auf der PIN-Anzeige („Admin-PIN eingeben oder Chip auflegen“) öffnet der Chip eines Admins oder Kassenwarts direkt das Admin-Menü. Unten läuft ein Balken mit der Restzeit ab, danach kehrt das Terminal zur normalen Anzeige zurück.

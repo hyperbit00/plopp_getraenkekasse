@@ -81,6 +81,11 @@ function t_by(PDO $pdo, int $by): string { // Wer hat am Terminal gehandelt? 0 =
 
 switch ($a) {
 case 'sync': {
+    if (isset($_GET['mt']) && $rev >= 0) {                       // Wartungsmodus am Gerät geändert?
+        $dev['cfg_rev'] = $dev['cfg_rev'] ?? 0;
+        $rev = terminal_maint_report($dev, $rev, (int)$_GET['mt'] ? 1 : 0);
+        if ($rev !== (int)($_GET['r'] ?? -1)) { $q = $pdo->prepare('SELECT * FROM terminal_devices WHERE id=?'); $q->execute([$dev['id']]); $dev = $q->fetch(); }
+    }
     $toks = [];
     foreach ($pdo->query('SELECT uid, user_id FROM nfc_tokens') as $r) $toks[(int)$r['user_id']][] = $r['uid'];
     $bal = []; foreach (all_balances() as $r) $bal[$r['id']] = $r['open_strokes'];

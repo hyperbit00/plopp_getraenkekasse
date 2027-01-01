@@ -57,6 +57,7 @@ function terminal_cfg_decode(string $json): array {
         'qr' => (int)($c['qr'] ?? 1) ? 1 : 0, 'swap' => (int)($c['swap'] ?? 5),
         'dim' => (int)($c['dim'] ?? 3), 'dl' => (int)($c['dl'] ?? 15),
         'snd' => (int)($c['snd'] ?? 1) ? 1 : 0, 'vol' => (int)($c['vol'] ?? 5), 'st' => (int)($c['st'] ?? 0),
+        'mt' => (int)($c['mt'] ?? 0) ? 1 : 0,
         'tst' => (int)($c['tst'] ?? 0), 'tt' => (int)($c['tt'] ?? 0), 'tv' => (int)($c['tv'] ?? 5), 'tk' => (int)($c['tk'] ?? 0)];
 }
 
@@ -86,9 +87,33 @@ function terminal_cfg_set(int $id, array $in, int $by): void {
 
 const TERMINAL_SOUND_STYLES = 6;   // 0 Plopp, 1 Einfach, 2 Glocke, 3 Klick, 4 Melodie, 5 Zwitschern
 
+/** Wartungsmodus eines Terminals ein- oder ausschalten (auch offline möglich: das Terminal holt es beim nächsten Abgleich). Am Terminal sind dann keine Buchungen möglich. */
+function terminal_maint_set(int $id, bool $on, int $by): void {
+    $q = db()->prepare('SELECT name, cfg FROM terminal_devices WHERE id = ?'); $q->execute([$id]);
+    $d = $q->fetch();
+    if (!$d) fail('Gerät nicht gefunden', 404);
+    $c = terminal_cfg_decode((string)$d['cfg']);
+    $c['mt'] = $on ? 1 : 0;
+    db()->prepare('UPDATE terminal_devices SET cfg = ?, cfg_rev = cfg_rev + 1 WHERE id = ?')->execute([json_encode($c), $id]);
+    audit($by, 'terminal_maint', $id, $d['name'] . ($on ? ' Wartungsmodus an' : ' Wartungsmodus aus'));
+}
+
+/** Das Terminal meldet seinen Wartungsmodus beim Abgleich. Stimmt sein Einstellungsstand mit dem Server überein, war es eine Änderung am Gerät
+ *  (Admin-Menü oder Weboberfläche) und wird übernommen; sonst gewinnt der Server. Gibt den neuen Stand der Einstellungen zurück. */
+function terminal_maint_report(array $dev, int $rev, int $mt): int {
+    $cur = (int)$dev['cfg_rev'];
+    $c = terminal_cfg_decode((string)$dev['cfg']);
+    if ($rev !== $cur || $c['mt'] === ($mt ? 1 : 0)) return $rev;
+    $c['mt'] = $mt ? 1 : 0;
+    $new = $cur + 1;
+    db()->prepare('UPDATE terminal_devices SET cfg = ?, cfg_rev = ?, applied_rev = ? WHERE id = ?')->execute([json_encode($c), $new, $new, $dev['id']]);
+    audit((int)$dev['user_id'], 'terminal_maint', (int)$dev['id'], $dev['name'] . ($mt ? ' Wartungsmodus an (am Gerät)' : ' Wartungsmodus aus (am Gerät)'));
+    return $new;
+}
+
 /** Die Testton-Felder einer Einstellung (bleiben beim Speichern erhalten). */
 function terminal_test_part(array $c): array {
-    return ['tst' => $c['tst'], 'tt' => $c['tt'], 'tv' => $c['tv'], 'tk' => $c['tk']];
+    return ['tst' => $c['tst'], 'tt' => $c['tt'], 'tv' => $c['tv'], 'tk' => $c['tk'], 'mt' => $c['mt']];
 }
 
 /** Testton auf dem Lautsprecher: Klangart, Lautstärke und Art (0 Buchung, 1 Fehler, 2 Rückgängig) wie im Formular, ohne zu speichern. */

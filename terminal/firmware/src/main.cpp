@@ -30,7 +30,7 @@
 
 #include "config.h"
 #undef FW_VERSION                 // Version gehört zur Firmware, nicht zur (eigenen) config.h
-#define FW_VERSION "2.0.0-pre14"
+#define FW_VERSION "2.0.0-pre15"
 #if __has_include("plopp_sample_eigen.h")
 #include "plopp_sample_eigen.h"   // eigener Ton (nicht im Git), siehe terminal/tools/make_sample.py
 #else
@@ -332,6 +332,10 @@ static void sndTick() {
   g_sndNext = n + t.ms; g_sndI++;
 }
 static void setQrUrl(const String& u) { portENTER_CRITICAL(&g_qrMux); strlcpy(g_qrBuf, u.c_str(), sizeof g_qrBuf); portEXIT_CRITICAL(&g_qrMux); }
+static volatile bool g_maintRedraw = false;           // Wartungsmodus kam vom Server: Bildschirm neu zeichnen
+static volatile bool g_maint = false;                // Wartungsmodus: am Terminal sind keine Buchungen möglich
+static bool g_tryWifi = false;                        // dieser Start testet ein neues WLAN (siehe loadCfg/netTask)
+static String g_tSsid, g_tPass;                       // das neue WLAN während des Tests
 static String g_seenUid;                              // unbekannter Chip, der noch an den Server gemeldet werden muss (Lock)
 static void loadCfg() {
   Preferences p;
@@ -355,7 +359,28 @@ static void loadCfg() {
   g_dimLvl = p.getUChar("dimlvl", 15);
   g_swapMs = p.getUInt("swap", 300000);
   setQrUrl(p.getString("qrurl", getQrUrl()));
+  g_maint = p.getBool("mt", false);
+  uint8_t wt = p.getUChar("wt", 0);
+  String tss = p.getString("tssid", ""), tps = p.getString("tpass", "");
   p.end();
+  // WLAN-Wechsel mit Test: wt=1 neues WLAN wurde eingegeben -> dieser Start versucht es (wt=2). Klappt es, übernimmt netTask es
+  // dauerhaft. Klappt es nicht (oder startet das Gerät währenddessen neu), gilt wieder das alte WLAN (wt=0, Meldung wres=2).
+  if (wt == 1 && tss.length()) {
+    Preferences w;
+    if (w.begin("plopp", false)) { w.putUChar("wt", 2); w.end(); }
+    g_tryWifi = true; g_tSsid = tss; g_tPass = tps;
+    g_cfg.ssid = tss; g_cfg.pass = tps;
+  } else if (wt != 0) {
+    Preferences w;
+    if (w.begin("plopp", false)) { w.putUChar("wt", 0); w.putUChar("wres", 2); w.end(); }
+  }
+}
+// Neues WLAN zum Testen vormerken und neu starten (wird beim Start ausprobiert, siehe loadCfg)
+static void wifiTryAndRestart(const String& ssid, const String& pass) {
+  Preferences w;
+  if (w.begin("plopp", false)) { w.putString("tssid", ssid); w.putString("tpass", pass); w.putUChar("wt", 1); w.end(); }
+  delay(800);
+  ESP.restart();
 }
 // Freibier-Bestand laut Getränkekasse (kommt mit jedem Abgleich)
 static volatile int g_freeLeft = 0, g_freeTotal = 0;
@@ -499,6 +524,7 @@ static bool applySync(const String& resp, bool save) {
     uint8_t vol = constrain(c["vol"] | 5, 1, 10);
     uint8_t sst = constrain(c["st"] | 0, 0, SND_STYLE_N - 1);
     g_sndOn = snd; g_sndVol = vol; g_sndStyle = sst;
+    { bool mt = (c["mt"] | 0) != 0; if (mt != g_maint) { g_maint = mt; Preferences pm; if (pm.begin("plopp", false)) { pm.putBool("mt", mt); pm.end(); } g_maintRedraw = true; } }
     uint32_t tst = c["tst"] | 0;                          // Testton aus der Terminal-Verwaltung: neuer Zähler = einmal abspielen
     if (tst != g_tst) {
       g_tst = tst;
@@ -649,7 +675,7 @@ static bool pairCall(String base, const String& code, String& name, String& key,
 }
 
 static bool doSync() {
-  String path = "?a=sync&ip=" + WiFi.localIP().toString() + "&fw=" FW_VERSION "&r=" + String((int)g_cfgRev);
+  String path = "?a=sync&ip=" + WiFi.localIP().toString() + "&fw=" FW_VERSION "&r=" + String((int)g_cfgRev) + "&mt=" + String(g_maint ? 1 : 0);
   if (g_fwErr.length()) path += "&fe=" + g_fwErr;   // nur Buchstaben, Ziffern und _ (siehe otaFromServer)
   { Lock l; if (g_hash.length()) path += "&h=" + g_hash; }
   String resp;
@@ -872,6 +898,17 @@ static void netTask(void*) {
   for (;;) {
     g_wifi = (WiFi.status() == WL_CONNECTED);
     if (g_otaBusy) { vTaskDelay(pdMS_TO_TICKS(100)); continue; }   // Firmware-Update läuft
+    if (g_tryWifi) {                                                // neues WLAN wird getestet
+      if (g_wifi) {                                                 // verbunden: dauerhaft übernehmen
+        Preferences w;
+        if (w.begin("plopp", false)) { w.putString("ssid", g_tSsid); w.putString("pass", g_tPass); w.putUChar("wt", 0); w.putUChar("wres", 1); w.end(); }
+        g_tryWifi = false;
+      } else if (millis() - bootMs > 40000) {                       // nicht erreichbar: zurück ins alte WLAN
+        Preferences w;
+        if (w.begin("plopp", false)) { w.putUChar("wt", 0); w.putUChar("wres", 2); w.end(); }
+        ESP.restart();
+      }
+    }
     // Setup-WLAN schaltet sich ab, wenn das Terminal 10 Minuten lang im Heim-WLAN verbunden ist (Weboberfläche bleibt über dessen Adresse erreichbar)
     if (g_wifi) { if (!staSince) staSince = millis(); if (g_apOn && millis() - staSince > 600000UL) { WiFi.softAPdisconnect(true); g_apOn = false; } }
     else staSince = 0;
@@ -1515,6 +1552,13 @@ static volatile bool g_snapDone = false;
 static uint16_t* g_snapBuf = nullptr;
 static volatile int g_injKind = 0;         // 1 = Tipp, 2 = Wischen (aus dem Web); wird von loop() abgeholt
 static volatile int g_injX = 0, g_injY = 0, g_injRows = 0;
+// Wartungsmodus umschalten: wird gespeichert und beim nächsten Abgleich an die Getränkekasse gemeldet
+static void setMaint(bool on) {
+  g_maint = on;
+  g_maintRedraw = true;
+  Preferences pm;
+  if (pm.begin("plopp", false)) { pm.putBool("mt", on); pm.end(); }
+}
 #include "web.h"   // Webinterface (braucht g_nfcOk u. a. von oben)
 
 enum Screen : uint8_t { S_HOME, S_CONFIRM, S_RESULT, S_PIN, S_ADMIN, S_PICK, S_WAIT, S_BUSY, S_MSG, S_FREE, S_INFO, S_NFCTEST, S_IDLE, S_CHIPSEL, S_WSCAN, S_WPW, S_WCONN };
@@ -1710,6 +1754,16 @@ static bool g_homeUndo = false;
 static void drawHome() {
   lcd.fillScreen(C_BG);
   drawStatusBar(true);
+  if (g_maint) {                                          // Wartungsmodus: keine Buchungen, nur der Admin-Zugang
+    lcd.fillRoundRect(16, 40, 288, 104, 10, C_ORANGE);
+    txt("WARTUNG", 160, 76, F24, TFT_BLACK, C_ORANGE, DT_MC);
+    txt("Keine Buchungen möglich", 160, 112, F18, TFT_BLACK, C_ORANGE, DT_MC);
+    lcd.fillRect(0, 160, 320, 2, C_DIM);
+    txt("Bitte die Getränkekasse", 115, 183, F14, C_TXT, C_BG, DT_MC);
+    txt("am Handy benutzen", 115, 205, F14, C_TXT, C_BG, DT_MC);
+    button(238, 170, 76, 56, "Admin", C_BTN, F18);
+    return;
+  }
   String url = qrUrlNow();
   bool qr = g_qrOn && url.length() > 0;
   g_homeFlip = homeFlip();
@@ -1892,6 +1946,7 @@ static void drawResult(bool full) {
 }
 
 static void bookFor(uint16_t user, char src) {
+  if (g_maint) { showMsg("Wartungsmodus", "Keine Buchung möglich", C_ORANGE, 2500, S_IDLE); return; }
   String cid;
   if (!addBooking(user, src, cid)) {
     showMsg("Speicher voll", "Bitte Admin informieren", C_RED, 4000, S_HOME);
@@ -1927,7 +1982,7 @@ static void doUndo() {
 
 // ---- Admin ----------------------------------------------------------------------
 struct AdminItem { const char* label; uint8_t act; uint16_t col; uint8_t half; };   // half: 0 ganze Zeile, 1 linke Hälfte, 2 rechte Hälfte (gleiche Zeile)
-enum { A_SELF = 1, A_STORNO, A_FREE, A_VIEW, A_ASSIGN, A_NFC, A_WIFI, A_EXIT };
+enum { A_SELF = 1, A_STORNO, A_FREE, A_VIEW, A_ASSIGN, A_NFC, A_WIFI, A_EXIT, A_MAINT };
 static AdminItem g_items[9];
 static int g_itemCnt = 0;
 static int g_itX[9], g_itY[9], g_itW[9], g_itH[9];
@@ -1945,14 +2000,15 @@ static void adminLayout() {
 
 void gotoAdmin() {
   g_itemCnt = 0;
-  if (g_adminViaChip) g_items[g_itemCnt++] = {"Eigenes Bier +1", A_SELF, C_GREEN, 0};
+  if (g_adminViaChip && !g_maint) g_items[g_itemCnt++] = {"Eigenes Bier +1", A_SELF, C_GREEN, 0};
   g_items[g_itemCnt++] = {"Strich stornieren", A_STORNO, C_RED, 0};
   g_items[g_itemCnt++] = {"Freibier verwalten", A_FREE, C_BLUE, 0};
   g_items[g_itemCnt++] = {"Offene Striche ansehen", A_VIEW, C_BTN, 0};
   g_items[g_itemCnt++] = {"NFC-Chip zuweisen", A_ASSIGN, C_BTN, 0};
   g_items[g_itemCnt++] = {"NFC-Test", A_NFC, C_BTN, 1};
   g_items[g_itemCnt++] = {"WLAN ändern", A_WIFI, C_BTN, 2};
-  g_items[g_itemCnt++] = {"Admin beenden", A_EXIT, C_BTN, 0};
+  g_items[g_itemCnt++] = {g_maint ? "Wartung: AUS" : "Wartung: AN", A_MAINT, g_maint ? C_ORANGE : C_BTN, 1};
+  g_items[g_itemCnt++] = {"Admin beenden", A_EXIT, C_BTN, 2};
   adminLayout();
   setScreen(S_ADMIN);
   lcd.fillScreen(C_BG);
@@ -2111,8 +2167,8 @@ static void wifiScanStart() {
   if (WiFi.getMode() == WIFI_AP) WiFi.mode(WIFI_AP_STA);
   // Solange das Terminal noch versucht, sich mit dem (nicht erreichbaren) WLAN zu verbinden, ist das Funkmodul belegt und
   // die Suche scheitert oder liefert nichts. Deshalb die Verbindungsversuche für die Dauer der Suche anhalten.
-  if (WiFi.status() != WL_CONNECTED) { WiFi.setAutoReconnect(false); WiFi.disconnect(false); delay(150); }
-  WiFi.scanNetworks(true, false, false, 300);                    // im Hintergrund, die Anzeige bleibt bedienbar
+  if (WiFi.status() != WL_CONNECTED) { WiFi.setAutoReconnect(false); WiFi.disconnect(false, false); delay(400); }
+  WiFi.scanNetworks(true, false, false, 360);                    // im Hintergrund, die Anzeige bleibt bedienbar
 }
 static void gotoWifi() {
   g_wnTry = 0;
@@ -2124,7 +2180,7 @@ static void wifiScanPoll() {
   if (!g_wnScanning) return;
   int n = WiFi.scanComplete();
   if (n == WIFI_SCAN_RUNNING && since(g_wnScanAt) < 15000) return;
-  if (n <= 0 && g_wnTry < 3) { g_wnTry++; wifiScanStart(); return; }   // gescheitert oder leer: still neu suchen (Anzeige bleibt "Suche WLANs ...")
+  if (n <= 0 && g_wnTry < 6) { g_wnTry++; wifiScanStart(); return; }   // gescheitert oder leer: still neu suchen (Anzeige bleibt "Suche WLANs ...")
   WiFi.setAutoReconnect(true);                                         // Verbindungsversuche zum gespeicherten WLAN wieder erlauben
   if (WiFi.status() != WL_CONNECTED && g_cfg.ssid.length()) WiFi.begin(g_cfg.ssid.c_str(), g_cfg.pass.c_str());
   g_wn.clear();
@@ -2232,33 +2288,15 @@ static void drawWifiConn() {
   String s = g_wSsid;
   while (s.length() > 3 && lcd.textWidth(s) > 300) s.remove(s.length() - 1);
   txt(s, 160, 104, F24, C_TXT, C_BG, DT_MC);
-  button(100, 176, 120, 44, "Abbrechen", C_BTN, F18);
+  txt("Das Terminal startet neu und testet", 160, 150, F14, C_DIM, C_BG, DT_MC);
+  txt("das WLAN (bis zu 40 Sekunden)", 160, 170, F14, C_DIM, C_BG, DT_MC);
 }
 static void wifiConnectStart() {
-  g_wOldSsid = g_cfg.ssid; g_wOldPw = g_cfg.pass;
-  g_wSeenDown = false; g_wConnAt = millis();
+  // Live umschalten war unzuverlässig (das Funkmodul hängt noch im Verbindungsversuch zum alten WLAN). Deshalb: neues WLAN
+  // vormerken und neu starten. Der Start verbindet sofort mit dem neuen WLAN; klappt das nicht, gilt nach 40 s wieder das alte.
   setScreen(S_WCONN);
   drawWifiConn();
-  WiFi.disconnect(false, false);
-  WiFi.begin(g_wSsid.c_str(), g_wEnc ? g_wPw.c_str() : nullptr);
-}
-static void wifiConnectFail(const String& why) {
-  if (g_wOldSsid.length()) WiFi.begin(g_wOldSsid.c_str(), g_wOldPw.c_str());   // zurück ins bisherige WLAN
-  showMsg("Nicht verbunden", why, C_RED, 4000, S_WSCAN);
-}
-static void wifiConnPoll() {
-  uint32_t el = since(g_wConnAt);
-  wl_status_t st = WiFi.status();
-  if (st != WL_CONNECTED) g_wSeenDown = true;
-  if (st == WL_CONNECTED && g_wSeenDown && WiFi.SSID() == g_wSsid) {
-    Preferences p;
-    if (p.begin("plopp", false)) { p.putString("ssid", g_wSsid); p.putString("pass", g_wEnc ? g_wPw : String()); p.end(); }
-    g_cfg.ssid = g_wSsid; g_cfg.pass = g_wEnc ? g_wPw : String();
-    g_wPw = "";
-    showMsg("Verbunden", g_wSsid, C_DKGREEN, 3000, S_ADMIN);
-    return;
-  }
-  if (el > 25000) wifiConnectFail(g_wEnc ? "Passwort prüfen" : "keine Verbindung");
+  wifiTryAndRestart(g_wSsid, g_wEnc ? g_wPw : String());
 }
 
 static void gotoFree() {
@@ -2316,10 +2354,24 @@ static const char* PINKEYS[12] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "
 #define PIN_W 60
 #define PIN_H 38
 
+#define PIN_TIMEOUT_MS 30000UL   // ohne Eingabe zurück zur Flasche
+static int g_pinLeftShown = -1;
+// Rückwärtszählender Balken und Restzeit unten: zeigt, wann das Terminal wieder zur Flasche zurückkehrt
+static void drawPinCountdown(bool force) {
+  uint32_t el = since(g_lastAct);
+  int left = el >= PIN_TIMEOUT_MS ? 0 : (int)((PIN_TIMEOUT_MS - el + 999) / 1000);
+  if (!force && left == g_pinLeftShown) return;
+  g_pinLeftShown = left;
+  lcd.fillRect(0, 236, 320, 4, RGB(40, 44, 56));
+  int w = (int)((uint64_t)320 * (el >= PIN_TIMEOUT_MS ? 0 : PIN_TIMEOUT_MS - el) / PIN_TIMEOUT_MS);
+  lcd.fillRect(0, 236, w, 4, left <= 8 ? C_RED : C_ORANGE);
+  lcd.fillRect(254, 196, 66, 32, C_BG);
+  txt(String(left) + " s", 316, 212, F18, left <= 8 ? C_RED : C_DIM, C_BG, DT_MR);
+}
 static void drawPin() {
   lcd.fillScreen(C_BG);
   drawStatusBar(true);
-  txt("Admin-PIN", 160, 34, F14, C_DIM, C_BG, DT_MC);
+  txt("Admin-PIN eingeben oder Chip auflegen", 160, 34, F14, C_DIM, C_BG, DT_MC);
   String dots;
   for (size_t i = 0; i < g_pin.length(); i++) dots += "*";
   lcd.fillRect(60, 44, 200, 34, C_ROW_B);
@@ -2328,12 +2380,14 @@ static void drawPin() {
     int x = PIN_X + (i % 3) * PIN_W, y = PIN_Y + (i / 3) * PIN_H;
     button(x + 2, y + 2, PIN_W - 4, PIN_H - 4, PINKEYS[i], i == 11 ? C_GREEN : C_BTN, F18);
   }
-  button(4, 190, 62, 44, "Abbr.", C_BTN, F14);
+  button(4, 186, 62, 42, "Abbr.", C_BTN, F14);
+  drawPinCountdown(true);
 }
 
 void gotoPin() {
   g_pin = "";
   setScreen(S_PIN);
+  g_pinLeftShown = -1;
   drawPin();
 }
 
@@ -2376,6 +2430,13 @@ static void gotoChipSel() {
 
 // ---- Chip erkannt -----------------------------------------------------------------
 static void onChip(const String& uid) {
+  if (g_scr == S_PIN) {                                              // PIN-Anzeige: Chip von Admin oder Kassenwart öffnet das Admin-Menü
+    int idx = -1; uint16_t id = 0, ids[CS_MAX]; int n = 0;
+    { Lock l; n = usersByUid(uid, ids, CS_MAX); for (int i = 0; i < n; i++) { int k = idxById(ids[i]); if (k >= 0 && g_users[k].adm) { idx = k; id = ids[i]; break; } } }
+    if (idx >= 0) { enterAdmin(true, id); return; }
+    showMsg(n == 0 ? "Chip unbekannt" : "Kein Admin-Chip", "Nur Admin und Kassenwart", C_RED, 2000, S_PIN);
+    return;
+  }
   if (g_scr == S_WAIT) {
     int owner = -1;
     { Lock l; owner = idxByUid(uid); }
@@ -2506,7 +2567,7 @@ static void handleTap(int x, int y) {
       if (undoActive() && inRect(x, y, 0, 162, 230, 78)) { doUndo(); return; }                    // Rückgängig-Knopf (30 s nach dem Buchen)
       if (inRect(x, y, 230, 162, 90, 78)) { gotoPin(); return; }                   // Admin (großer Knopf unten rechts, großzügige Trefffläche)
       if (!g_nfcOk && inRect(x, y, 228, 0, 38, 22)) { gotoNfcTest(); return; }   // rotes "NFC?" antippen = Test
-      if (y >= 24) gotoList();                                                   // Flasche / Fläche antippen = manuell buchen
+      if (y >= 24 && !g_maint) gotoList();                                       // Flasche / Fläche antippen = manuell buchen (nicht im Wartungsmodus)
       break;
     case S_CHIPSEL:
       for (int i = 0; i < g_csN; i++) if (inRect(x, y, 14, 48 + i * 36, 292, 38)) { bookFor(g_csIds[i], 'n'); return; }
@@ -2556,6 +2617,7 @@ static void handleTap(int x, int y) {
           case A_NFC: gotoNfcTest(); break;
           case A_WIFI: gotoWifi(); break;
           case A_EXIT: gotoHome(); break;
+          case A_MAINT: setMaint(!g_maint); gotoAdmin(); break;
         }
         return;
       }
@@ -2593,9 +2655,6 @@ static void handleTap(int x, int y) {
       drawPwField();
       break;
     }
-    case S_WCONN:
-      if (inRect(x, y, 100, 176, 120, 44)) { if (g_wOldSsid.length()) WiFi.begin(g_wOldSsid.c_str(), g_wOldPw.c_str()); gotoWifi(); }
-      break;
     case S_FREE:
       if (inRect(x, y, 232, 0, 40, 22)) { gotoInfo(); return; }
       if (inRect(x, y, 8, 190, 120, 40)) { gotoAdmin(); return; }
@@ -2675,6 +2734,12 @@ void setup() {
   xTaskCreatePinnedToCore(netTask, "net", 16384, nullptr, 1, nullptr, 0);
   xTaskCreatePinnedToCore(webTask, "web", 16384, nullptr, 1, nullptr, 0);
   gotoHome();
+  {
+    Preferences w; uint8_t res = 0;
+    if (w.begin("plopp", false)) { res = w.getUChar("wres", 0); if (res) w.putUChar("wres", 0); w.end(); }
+    if (res == 1) showMsg("WLAN gewechselt", g_cfg.ssid, C_DKGREEN, 4000, S_IDLE);
+    else if (res == 2) showMsg("WLAN nicht erreichbar", "Altes WLAN bleibt aktiv", C_RED, 6000, S_IDLE);
+  }
   if (!g_cfg.ssid.length() || !g_cfg.key.length()) { startSetupAp(); gotoInfo(); }   // noch nicht eingerichtet: Setup-Daten anzeigen
 }
 
@@ -2744,7 +2809,7 @@ void loop() {
   }
 
   // NFC-Ereignis der NFC-Task
-  g_nfcWanted = (g_scr == S_HOME || g_scr == S_IDLE || g_scr == S_RESULT || g_scr == S_WAIT || (g_scr == S_MSG && g_msgChip));
+  g_nfcWanted = (g_scr == S_HOME || g_scr == S_IDLE || g_scr == S_PIN || g_scr == S_RESULT || g_scr == S_WAIT || (g_scr == S_MSG && g_msgChip));
   if (g_nfcHas) {
     String uid;
     { Lock l; uid = g_nfcEvt; g_nfcHas = false; }
@@ -2757,7 +2822,6 @@ void loop() {
   }
 
   if (g_scr == S_WSCAN) wifiScanPoll();      // WLAN-Suche läuft im Hintergrund
-  if (g_scr == S_WCONN) wifiConnPoll();      // Verbindungstest mit dem neuen WLAN
 
   // Auftrag der Netzwerkseite fertig?
   if (g_scr == S_BUSY && g_jobState == 2) finishJob();
@@ -2767,6 +2831,8 @@ void loop() {
     g_seenRev = g_rev;
     if (g_scr == S_HOME || g_scr == S_PICK) drawListRows();
   }
+  if (g_scr == S_PIN) drawPinCountdown(false);
+  if (g_maintRedraw) { g_maintRedraw = false; if (g_scr == S_IDLE) drawHome(); else if (g_scr == S_ADMIN) gotoAdmin(); }
   if (g_scr == S_RESULT) drawResult(false);   // Zustand (online/gespeichert) aktuell halten
 
   // Statusleiste
@@ -2781,7 +2847,8 @@ void loop() {
   // käme dann eine riesige Zahl heraus und der neue Bildschirm würde sofort wieder verlassen.
   if (g_scr == S_RESULT && since(g_resStart) > g_resMs) gotoHome();
   else if (g_scr == S_MSG && (int32_t)(millis() - g_msgUntil) > 0) leaveMsg();
-  else if ((g_scr == S_CONFIRM || g_scr == S_PIN) && since(g_lastAct) > 30000) gotoHome();
+  else if (g_scr == S_CONFIRM && since(g_lastAct) > 30000) gotoHome();
+  else if (g_scr == S_PIN && since(g_lastAct) > PIN_TIMEOUT_MS) gotoHome();
   else if (g_scr == S_CHIPSEL && since(g_lastAct) > 15000) gotoHome();   // keine Auswahl: zurück zur Flasche
   else if (g_scr == S_IDLE && g_swapMs > 0 && homeHasQr() && homeFlip() != g_homeFlip) drawHome();   // Seitenwechsel Flasche/QR (gegen Nachbilder)
   else if (g_scr == S_HOME && since(g_lastAct) > g_idleMs) gotoHome();   // Zeit ohne Eingabe (Standard 10 s): zurück zur Flasche
